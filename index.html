@@ -1647,7 +1647,7 @@ function hl(it) {
 }
 
 const locHTML = it => (it.u || EDIT)
-  ? `<span class="locwrap"><span class="bin${it.u ? '' : ' none'}">${it.u ? esc(it.u) + qTag((it.ubs || [])[(it.ubs || []).length - 1]) : 'Sin ubicación'}</span>${it.u ? cpBtn(it.u, 'u|' + it.c + '|' + it.u, 'sm') : ''}${(it.ubs || []).length > 1 ? `<span class="more-loc" title="${it.ubs.length} ubicaciones">+${it.ubs.length - 1}</span>` : ''}${EDIT ? '<button class="loc-edit" data-act="loc" aria-label="Editar ubicaciones">Ubicaciones</button>' : ''}</span>` : '';
+  ? `<span class="locwrap"><span class="bin${it.u ? '' : ' none'}">${it.u ? esc(it.u) + qTag((it.ubs || [])[(it.ubs || []).length - 1]) : 'Sin ubicación'}</span>${(it.ubs || []).length > 1 ? `<span class="more-loc" title="${it.ubs.length} ubicaciones">+${it.ubs.length - 1}</span>` : ''}${EDIT ? '<button class="loc-edit" data-act="loc" aria-label="Editar ubicaciones">Ubicaciones</button>' : ''}</span>` : '';
 function stkLinea(it) {
   try { if (!STK.t) return ''; const q = stkQty(it.c); if (q === null) return ''; const d = new Date(STK.t);
   return `<div class="stkq">En sistema: ${q} PCS<span>${DIAS[d.getDay()].slice(0, 3)} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} · ${hora12(d)}</span></div>`; } catch (e) { return ''; }
