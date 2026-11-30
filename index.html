@@ -584,7 +584,8 @@ mark{border-radius:2px}
 .mb.ok{background:var(--soft);color:var(--violet-hi);border:0}
 .mb.bad{border:0}
 .cpi{width:34px;height:34px;border-radius:var(--r-sm)}
-.cpi.sm{width:28px;height:28px}
+.cpi.sm,.cpi.pcp{width:28px;height:28px;margin-left:0}
+.cpi.pcp svg{width:15px;height:15px}
 .copy{border-radius:var(--r-sm)}
 .pedx{border-radius:var(--r-sm);border:0;background:var(--surface2);width:40px;height:40px}
 
@@ -1186,8 +1187,8 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
 /* =====================================================================
    CONFIGURACIÓN: pega aquí la URL de tu Apps Script (termina en /exec)
    ===================================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbwtElnUEzlBPsd6F4pnmUDG6xd38LmOEorQe-6CYH8D8C5sCZIE5Jp-li2y1vJHD9zC/exec';
-const SERVER_MIN = 35;   // versión mínima de Code.gs que necesita esta web
+const API_URL = 'https://script.google.com/macros/s/AKfycbx3YIe5kaTSM_40ZOXQoldeeMzkEMJAOf1AMNZsCTScr0bc1MCnfpjCXRsBrG6W5ls/exec';
+const SERVER_MIN = 36;   // versión mínima de Code.gs que necesita esta web
 /* Botón «atrás» del teléfono: cierra la ventana que está abierta en vez de salirse de la app. */
 const ATRAS = { pila: [], armado: false, saltar: 0 };
 (() => {
@@ -1646,7 +1647,7 @@ function hl(it) {
 }
 
 const locHTML = it => (it.u || EDIT)
-  ? `<span class="locwrap"><span class="bin${it.u ? '' : ' none'}">${it.u ? esc(it.u) + qTag((it.ubs || [])[(it.ubs || []).length - 1]) : 'Sin ubicación'}</span>${(it.ubs || []).length > 1 ? `<span class="more-loc" title="${it.ubs.length} ubicaciones">+${it.ubs.length - 1}</span>` : ''}${EDIT ? '<button class="loc-edit" data-act="loc" aria-label="Editar ubicaciones">Ubicaciones</button>' : ''}</span>` : '';
+  ? `<span class="locwrap"><span class="bin${it.u ? '' : ' none'}">${it.u ? esc(it.u) + qTag((it.ubs || [])[(it.ubs || []).length - 1]) : 'Sin ubicación'}</span>${it.u ? cpBtn(it.u, 'u|' + it.c + '|' + it.u, 'sm') : ''}${(it.ubs || []).length > 1 ? `<span class="more-loc" title="${it.ubs.length} ubicaciones">+${it.ubs.length - 1}</span>` : ''}${EDIT ? '<button class="loc-edit" data-act="loc" aria-label="Editar ubicaciones">Ubicaciones</button>' : ''}</span>` : '';
 function stkLinea(it) {
   try { if (!STK.t) return ''; const q = stkQty(it.c); if (q === null) return ''; const d = new Date(STK.t);
   return `<div class="stkq">En sistema: ${q} PCS<span>${DIAS[d.getDay()].slice(0, 3)} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} · ${hora12(d)}</span></div>`; } catch (e) { return ''; }
@@ -1975,8 +1976,8 @@ const fmtWhen = x => { if (!x.t) return 'Ubicación original'; const d = new Dat
 function drawLocList() {
   const L = (locItem.ubs || []).slice().reverse();
   $('#locList').innerHTML = L.length
-    ? L.map((x, k) => `<li class="lrow"><div class="lr-top"><span class="bin">${esc(x.u)}</span>${qTag(x)}${k === 0 && L.length > 1 ? '<span class="tag">Principal</span>' : ''}<span class="lr-act">${cpBtn(x.u, 'u|' + locItem.c + '|' + x.u)}<button class="mini del" data-del="${esc(x.u)}" aria-label="Quitar la ubicación ${esc(x.u)}">Quitar</button></span></div>` +
-      `<div class="lr-sub"><span class="when">${esc(fmtWhen(x))}</span><button class="mini" data-qty="${esc(x.u)}">${qOf(x) === null ? 'Poner cantidad' : 'Cambiar cantidad'}</button></div></li>`).join('')
+    ? L.map((x, k) => `<li class="lrow"><div class="lr-top"><span class="bin">${esc(x.u)}</span>${qTag(x)}<span class="lr-act">${cpBtn(x.u, 'u|' + locItem.c + '|' + x.u)}<button class="mini del" data-del="${esc(x.u)}" aria-label="Quitar la ubicación ${esc(x.u)}">Quitar</button></span></div>` +
+      `<div class="lr-sub"><span class="when">${k === 0 ? 'Última · ' : ''}${esc(fmtWhen(x))}</span><button class="mini" data-qty="${esc(x.u)}">${qOf(x) === null ? 'Poner cantidad' : 'Cambiar cantidad'}</button></div></li>`).join('')
     : '<li class="none">Este producto no tiene ubicaciones</li>';
 }
 function openLoc(it) {
@@ -2019,7 +2020,7 @@ function askQty(titulo, sub, valor, obligatoria, opts) {
     const drawQL = () => {
       const L = (it.ubs || []).slice().reverse();
       $('#qtyLocList').innerHTML = L.length ? L.map(x => { const v = pend[x.u] !== undefined ? pend[x.u] : (qOf(x) === null ? '' : qOf(x));
-        return `<li><span class="bin">${esc(x.u)}</span><input class="qin" type="number" inputmode="numeric" min="0" max="999999" data-lq="${esc(x.u)}" value="${esc(String(v))}" placeholder="Cant." aria-label="Cantidad en ${esc(x.u)}" style="width:76px"><small style="color:var(--mute)">PCS</small><button class="mini del" data-ldel="${esc(x.u)}" aria-label="Quitar la ubicación ${esc(x.u)}" style="margin-left:auto;padding:4px 10px">✕</button></li>`; }).join('')
+        return `<li><span class="bin">${esc(x.u)}</span>${cpBtn(x.u, 'u|' + it.c + '|' + x.u, 'sm')}<input class="qin" type="number" inputmode="numeric" min="0" max="999999" data-lq="${esc(x.u)}" value="${esc(String(v))}" placeholder="Cant." aria-label="Cantidad en ${esc(x.u)}" style="width:76px"><small style="color:var(--mute)">PCS</small><button class="mini del" data-ldel="${esc(x.u)}" aria-label="Quitar la ubicación ${esc(x.u)}" style="margin-left:auto;padding:4px 10px">✕</button></li>`; }).join('')
         : '<li class="none">Este producto no tiene ubicaciones</li>';
     };
     if (it) drawQL();
@@ -2796,8 +2797,8 @@ const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 function drawUbiHas() {
   const f = ubFinal(), el = $('#ubHas'); if (!el) return;
   if (!f) { el.innerHTML = ''; return; }
-  const p = pendCount(f);
-  el.innerHTML = p ? `<b>+${p}</b> por guardar en <b>${esc(f)}</b>` : '';
+  const n = locCount(f), p = pendCount(f);
+  el.innerHTML = `En <b>${esc(f)}</b> hay <b>${n}</b> ${n === 1 ? 'producto' : 'productos'}` + (p ? ` · <b>+${p}</b> por guardar` : '');
 }
 
 // Agrega un producto a la lista "por guardar". NO guarda nada todavía.
@@ -2839,6 +2840,7 @@ function renderUbi() {
     h += `<div class="ubhead"><h3>Por guardar</h3><span class="cntbadge new">${pend.length}</span></div>`;
     byLoc.forEach((rows, loc) => {
       h += `<div class="ubgroup"><div class="ubgh"><span class="bin">${esc(loc)}</span>${cpBtn(loc, 'g|' + loc)}` +
+        `<span class="cntbadge" title="Productos que ya están guardados en esta ubicación">${locCount(loc)} ya en ${esc(loc)}</span>` +
         `<span class="cntbadge new" title="Productos por guardar">+${rows.length}</span></div>` +
         rows.map(r => `<div class="ubrow"><div><b>${esc(r.it.d)}</b><small>${esc(r.it.c)}</small></div><input class="qin" type="number" inputmode="numeric" min="0" max="999999" data-qr="${r.id}" value="${r.cant != null ? r.cant : ''}" placeholder="Cant." aria-label="Cantidad de ${esc(r.it.d)} (opcional)"><button class="mini" data-rm="${r.id}" aria-label="Quitar de la lista">Quitar</button></div>`).join('') + '</div>';
     });
@@ -3331,7 +3333,8 @@ function mueStkAuto(m) {
   let ch = false;
   m.items.forEach(x => {
     if (x.e === 'ok' || (x.sf || m.sf || 0) >= STK.t) return;
-    x.s = stkQty(x.c); x.sf = STK.t; ch = true;   // si ya no viene en el Excel queda «No está en el Excel»
+    const q = stkQty(x.c); if (q === null) return;
+    x.s = q; x.sf = STK.t; ch = true;
   });
   if (ch) { m.sf = STK.t; mueTouch(m); }
   return ch;
@@ -3364,7 +3367,7 @@ $('#mueStk').addEventListener('click', async e => {
   if (MUE.cur !== m) return;
   if (!STK.t) { toast('No hay existencias cargadas', 3000); drawMueStk(m); return; }
   if (m.items.every(x => (x.sf || m.sf || 0) >= STK.t)) { toast('Ya están al día', 2200); drawMueStk(m); return; }
-  m.items.forEach(x => { x.s = stkQty(x.c); x.sf = STK.t; }); m.sf = STK.t; mueTouch(m); drawMueDet();
+  m.items.forEach(x => { const q = stkQty(x.c); if (q !== null) { x.s = q; x.sf = STK.t; } }); m.sf = STK.t; mueTouch(m); drawMueDet();
   toast('Existencias actualizadas', 2500);
 });
 function drawMueDet() {
@@ -4716,10 +4719,10 @@ function drawPedDet() {
   const s = p.items, hechos = s.filter(x => x.h).length, pct = s.length ? Math.round(hechos * 100 / s.length) : 0;
   $('#pedProg').innerHTML = `<div class="pbar big"><i style="width:${pct}%"></i></div><small class="soft">${hechos} de ${s.length} hechos${p.estado === 'cerrado' ? ' · Pedido cerrado' : ''}</small>`;
   $('#pedItems').innerHTML = s.length ? '<div class="mbox">' + pedVista(s, adm).map(x => {
-    const it = CODEMAP_get(x.c), L = pedUbs(p, x), ult = L.length ? L[L.length - 1].u : '', bins = L.length ? L.slice().reverse().slice(0, 2).map((b, k) => `<span class="bin${k ? ' old' : ''}">${esc(b.u)}${qTag(b)}</span>`).join('') : '<span class="bin none">Sin ubicación</span>';
+    const it = CODEMAP_get(x.c), L = pedUbs(p, x), ult = L.length ? L[L.length - 1].u : '', bins = L.length ? L.slice().reverse().slice(0, 2).map((b, k) => `<span class="lc"><span class="bin${k ? ' old' : ''}">${esc(b.u)}${qTag(b)}</span>${cpBtn(b.u, k ? 'pd|' + p.id + '|' + x.c + '|' + b.u : 'pd|' + p.id + '|' + x.c, 'pcp')}</span>`).join('') : '<span class="bin none">Sin ubicación</span>';
     const chk = adm ? `<input type="checkbox" data-sel="${esc(x.c)}" ${x.sel ? 'checked' : ''} aria-label="Marcar ${esc(x.d)}">` : `<input type="checkbox" data-hecho="${esc(x.c)}" ${x.h ? 'checked' : ''} aria-label="Hecho: ${esc(x.d)}">`;
     const qty = adm ? `<input class="qin" type="number" inputmode="numeric" min="0" max="999999" data-pq="${esc(x.c)}" value="${x.q != null ? x.q : ''}" placeholder="Cant." aria-label="Cantidad pedida">` : (x.q != null ? `<span class="pqty">${x.q} PCS</span>` : '');
-    return `<div class="pit${x.col ? ' c-' + x.col : ''}${x.h ? ' hecho' : ''}"><label class="pchk">${chk}</label><div class="pmain"><b>${esc(pedNombre(p, x))}</b><small>${esc(x.c)}${x.col ? ` · <em>${esc(PCOL[x.col])}</em>` : ''}${x.h ? ` · hecho${x.hp ? ' por ' + esc(x.hp) : ''}` : ''}</small><div class="bins">${bins}${ult ? `${cpBtn(ult, 'pd|' + p.id + '|' + x.c)}` : ''}</div></div>${qty}</div>`;
+    return `<div class="pit${x.col ? ' c-' + x.col : ''}${x.h ? ' hecho' : ''}"><label class="pchk">${chk}</label><div class="pmain"><b>${esc(pedNombre(p, x))}</b><small>${esc(x.c)}${x.col ? ` · <em>${esc(PCOL[x.col])}</em>` : ''}${x.h ? ` · hecho${x.hp ? ' por ' + esc(x.hp) : ''}` : ''}</small><div class="bins">${bins}</div></div>${qty}</div>`;
   }).join('') + '</div>' : '<div class="empty-state"><h2>Pedido vacío</h2></div>';
   $('#pedSave').hidden = !adm; $('#pedSave').textContent = p.isNew ? 'Enviar pedido' : 'Guardar cambios';
   $('#pedClose').hidden = !adm || p.isNew; $('#pedClose').textContent = p.estado === 'cerrado' ? 'Reabrir pedido' : 'Cerrar pedido';
