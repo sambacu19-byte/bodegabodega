@@ -12,23 +12,21 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0d0a18; --bg2:#120e24; --surface:#171231; --surface2:#1f1842; --line:#2d2556;
   --ink:#ece8fa; --mute:#9a92c0; --violet:#8b5cf6; --violet-hi:#a98bff; --soft:rgba(139,92,246,.16);
   --good:#22c55e; --bad:#ff6b8a;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35);
-  --sans:'Plus Jakarta Sans',system-ui,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
-  --mono:'DM Mono',ui-monospace,Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --mono:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --r:8px; --r-sm:6px; --nav-h:60px;
   color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:150px}
-body{background:radial-gradient(900px 340px at 12% -8%,rgba(139,92,246,.22),transparent 65%),var(--bg);background-repeat:no-repeat;
+body{background:var(--bg);
   color:var(--ink);font:400 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -97,7 +95,11 @@ button{cursor:pointer}
 .info h3{font:700 14.5px/1.35 var(--sans);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .idline{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap}
 .code{font:500 11px/1.2 var(--mono);color:var(--mute);overflow-wrap:anywhere}
-.stkq{font:500 11px/1.2 var(--mono);color:var(--mute);margin-top:6px}
+.stkq{font:500 11px/1.35 var(--sans);color:var(--mute);margin-top:6px}
+.stkq span{display:block;opacity:.85}
+.tag.sis{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;border-radius:8px;line-height:1.25;padding:5px 9px}
+.tag.sis .sq{font-weight:800}
+.tag.sis small{display:block;color:inherit;font-weight:500;opacity:.85;font-size:11px;white-space:nowrap}
 .locwrap{display:inline-flex;align-items:center;gap:6px}
 .qn{display:inline-block;margin-left:6px;color:var(--text);font:700 12px var(--mono)}
 .qin{width:84px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg2,#120e24);color:var(--text);padding:0 10px;font:600 15px var(--sans);text-align:center}
@@ -116,7 +118,14 @@ button{cursor:pointer}
 #qtyIn::placeholder{font:500 16px var(--sans);letter-spacing:0;color:var(--mute)}
 #locQ::placeholder{letter-spacing:0;font-size:13px}
 #locIn::placeholder{text-transform:none;letter-spacing:0;font-size:15px}
-.loclist{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px;max-height:min(40dvh,320px);overflow:auto}
+.loclist{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px;max-height:min(40dvh,320px);overflow-y:auto;overflow-x:hidden}
+.loclist li.lrow{flex-direction:column;align-items:stretch;gap:6px}
+.loclist li.lrow .lr-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.loclist li.lrow .when{flex:none;font-size:11.5px}
+.loclist li.lrow .lr-top{flex-wrap:wrap;row-gap:6px}
+.loclist li.lrow .lr-act{margin-left:auto;display:flex;gap:8px;align-items:center}
+.loclist li.lrow .bin{overflow-wrap:anywhere}
+.loclist li.lrow .tag{font-size:10.5px;padding:3px 7px}
 .loclist li{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .loclist li.none{justify-content:center;color:var(--mute);font-size:14px;border-style:dashed}
 .loclist .when{flex:1;font:500 12px var(--mono);color:var(--mute)}
@@ -189,7 +198,7 @@ dialog#lbDlg{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0}
 .crop-act{display:flex;gap:8px;flex-wrap:wrap}
 .crop-act .btn{height:46px}
 .progress{font-size:14px;color:var(--violet-hi);font-weight:600;min-height:20px}
-.pin-box{width:min(380px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.pin-box{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;width:min(380px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .pin-box h2{font:800 24px var(--sans);letter-spacing:-.02em}
 .pin-box input{height:52px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);padding:0 16px;font-size:20px;letter-spacing:.2em}
 .pin-box input:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 4px rgba(139,92,246,.22)}
@@ -473,9 +482,183 @@ body{overflow-x:hidden}
   #printArea.mue .mfoot{margin-top:6px;color:#000;font-size:7.5pt;text-align:right}
 }
 body.ventas nav.tabs, body.ventas #adminBtn, body.ventas .locwrap, body.ventas .bin, body.ventas #vLoc, body.ventas #vLocEdit, body.ventas #vDel, body.ventas #cpClear { display: none !important; }
-body.ventas #locShare { display: none !important; }
-.shnote { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(139,92,246,.14); border: 1px solid rgba(139,92,246,.35); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
-.shnote b { color: inherit; }
+
+/* =====================================================================
+   Aspecto de la app (misma paleta de colores)
+   Barra de arriba compacta · pestañas abajo en el teléfono · listas sobrias
+   · botones sin contorno · ventanas que suben desde abajo · avisos simples
+   ===================================================================== */
+body{font:400 15px/1.45 var(--sans);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--violet-hi);outline-offset:1px}
+h1,h2,h3{letter-spacing:0}
+
+/* Barra de arriba */
+.mast{background:var(--bg);border-bottom:1px solid var(--line)}
+.mast-in{padding-top:9px;padding-bottom:9px;min-height:58px;gap:12px;flex-wrap:nowrap}
+.brandline{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t a" "s a";column-gap:12px;row-gap:1px;align-items:center;flex:1 1 auto;min-width:0}
+.wordmark{grid-area:t;font:600 17px/1.25 var(--sans);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suc-tag{grid-area:s;background:none;padding:0;border-radius:0;color:var(--mute);font:400 12.5px/1.3 var(--sans);overflow:hidden;text-overflow:ellipsis}
+#adminBtn{grid-area:a}
+
+/* Pestañas: en computadora arriba, en el teléfono abajo con íconos */
+.tabs{display:flex;gap:2px;background:none;border:0;border-radius:0;padding:0;width:auto}
+.tab{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 12px;border:0;border-radius:var(--r-sm);background:none;color:var(--mute);font:500 14px var(--sans);box-shadow:none;flex:none}
+.tab svg{width:18px;height:18px;flex:none}
+.tab:hover{color:var(--ink);background:var(--surface)}
+.tab[aria-selected="true"]{color:var(--ink);background:var(--surface2);box-shadow:none}
+@media(max-width:900px){
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;
+    height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding:0 2px env(safe-area-inset-bottom);max-width:none;overflow:visible;
+    background:var(--bg2);border-top:1px solid var(--line)}
+  .tab{flex-direction:column;justify-content:center;gap:4px;height:var(--nav-h);min-width:0;padding:0 2px;border-radius:0;font:500 11px/1.1 var(--sans);white-space:nowrap}
+  .tab:hover,.tab[aria-selected="true"]{background:none}
+  .tab:hover{color:var(--mute)}   /* en el teléfono el dedo deja «hover» pegado: que no parezca otra pestaña elegida */
+  .tab svg{width:52px;height:28px;padding:3px 15px;border-radius:14px;box-sizing:border-box}
+  .tab[aria-selected="true"],.tab[aria-selected="true"]:hover{color:var(--ink)}
+  .tab[aria-selected="true"] svg{background:var(--soft);color:var(--violet-hi)}
+  body:not(.ventas){padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px)}
+}
+
+/* Búsqueda y filtros */
+.bar{background:var(--bg);backdrop-filter:none;border-bottom:1px solid var(--line);padding:10px 0}
+.search input{height:46px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);font:400 16px var(--sans);padding:0 92px 0 40px}
+.search input:focus{border-color:var(--violet);box-shadow:none}
+.search .lens{left:13px;top:14px;width:18px;height:18px;color:var(--mute)}
+.search .clear{right:48px;top:5px;width:36px;height:36px;border-radius:var(--r-sm)}
+.scan-btn{right:5px;top:5px;width:36px;height:36px;border-radius:var(--r-sm);background:var(--soft);color:var(--violet-hi)}
+.scan-btn:hover{background:var(--violet);color:#fff}
+.scan-btn svg{width:20px;height:20px}
+.filters{gap:8px;margin-top:10px}
+.seg{border:1px solid var(--line);border-radius:var(--r);padding:2px;gap:2px;background:transparent}
+.seg-b{height:32px;padding:0 12px;border-radius:var(--r-sm);font:500 13.5px var(--sans);color:var(--mute)}
+.seg-b[aria-pressed="true"]{background:var(--surface2);color:var(--ink);font-weight:600}
+.dchips .seg-b{border:1px solid var(--line);border-radius:var(--r-sm);height:34px}
+.dchips .seg-b[aria-pressed="true"]{border-color:var(--surface2)}
+.sel{height:38px;border:1px solid var(--line);border-radius:var(--r);font:500 14px var(--sans)}
+.sel select{height:34px;border:0;border-radius:var(--r-sm);font:500 14px var(--sans)}
+
+/* Fila de resumen y botones de texto */
+.meta{padding:10px 0 12px;font-size:13px}
+.edit-btn{height:34px;padding:0 10px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--violet-hi);font:600 13.5px var(--sans)}
+.edit-btn:hover{background:var(--soft);border-color:transparent;color:var(--violet-hi)}
+.edit-btn[aria-pressed="true"]{background:var(--soft);color:var(--violet-hi)}
+.edit-btn.on{color:#4ade80}
+.mini,.loc-edit,.chip{text-decoration:none;color:var(--violet-hi);font:600 13px var(--sans);padding:6px 8px;border-radius:var(--r-sm)}
+.mini:hover,.loc-edit:hover,.chip:hover{background:var(--soft)}
+.notice{border-radius:var(--r)}
+
+/* Catálogo */
+.grid{gap:10px}
+.card{border:0;border-radius:var(--r);background:var(--surface);transition:background .12s}
+.card:hover{transform:none;box-shadow:none;background:var(--surface2)}
+.ph-bg{display:none}
+.ph .empty{color:var(--mute);font:500 12px var(--sans);gap:6px}
+.ph .empty svg{width:28px;height:28px;opacity:.55}
+.cnt{left:6px;bottom:6px;border-radius:4px;background:rgba(0,0,0,.55);font:500 11px var(--sans);padding:2px 6px}
+.share{right:6px;top:6px;width:32px;height:32px;border:0;border-radius:var(--r-sm);background:rgba(0,0,0,.45);backdrop-filter:none}
+.share:hover{background:var(--violet);transform:none}
+.share svg{width:16px;height:16px}
+.info{padding:9px 10px 11px}
+.info h3{font:500 13.5px/1.3 var(--sans)}
+.idline{margin-top:8px;gap:6px}
+.code{font:400 11.5px/1.25 var(--sans);letter-spacing:.01em}
+.bin{border-radius:4px;font:600 12px/1 var(--sans);letter-spacing:.03em;padding:5px 7px}
+.bin.none{border:1px dashed var(--line);padding:4px 6px}
+.tag{border-radius:4px;font:600 11.5px var(--sans);letter-spacing:0;padding:3px 7px}
+.tag.sis{border-radius:var(--r-sm)}
+.cntbadge,.more-loc,.uchip,.sbadge,.rchips span{border-radius:4px}
+mark{border-radius:2px}
+.more{height:44px;width:100%;max-width:420px;border:0;border-radius:var(--r);background:var(--surface);color:var(--violet-hi);font:600 14px var(--sans)}
+.more:hover{border-color:transparent;background:var(--surface2)}
+.empty-state{padding:40px 10px}
+.empty-state h2{font:500 16px/1.4 var(--sans);color:var(--mute)}
+
+/* Botones */
+.btn{height:44px;border:0;border-radius:var(--r);background:var(--surface2);font:600 14px var(--sans);padding:0 14px}
+.btn:hover{background:var(--line);color:var(--ink)}
+.btn.tape{background:var(--violet);color:#fff}
+.btn.tape:hover{background:var(--violet-hi);color:#fff}
+.btn.danger{background:transparent;box-shadow:inset 0 0 0 1px rgba(255,107,138,.35)}
+.row .btn{height:44px}
+.mb{height:36px;padding:0 12px;border:0;border-radius:var(--r-sm);background:var(--surface2);font:600 13px var(--sans)}
+.mb.ok{background:var(--soft);color:var(--violet-hi);border:0}
+.mb.bad{border:0}
+.cpi{width:34px;height:34px;border-radius:var(--r-sm)}
+.cpi.sm{width:28px;height:28px}
+.copy{border-radius:var(--r-sm)}
+.pedx{border-radius:var(--r-sm);border:0;background:var(--surface2);width:40px;height:40px}
+
+/* Títulos de cada sección */
+.rec-head{padding-top:16px;gap:10px}
+.rec-title{font:600 20px/1.25 var(--sans);letter-spacing:0}
+.rec-head p{font-size:13px}
+.ubhead h3,.ubdet summary{font:600 15px var(--sans);letter-spacing:0}
+
+/* Listas y cajas */
+.ledger,.mbox{border:0;border-radius:var(--r)}
+.mit{padding:12px}
+.mrow,.pcard,.locrow,.locbar,.ubgroup,.ubi-box{border-color:transparent;border-radius:var(--r)}
+.mrow:hover{border-color:transparent;background:var(--surface2)}
+.ubrow{border-radius:var(--r)}
+.ubrow:not(.dup):not(.bad){border-color:transparent}
+.ubi-box{padding:16px;gap:16px}
+.sugg,.catpick{border-radius:var(--r)}
+.cat-b{border-radius:var(--r-sm)}
+.cat-b[aria-pressed="true"]{background:var(--surface2);color:var(--ink);box-shadow:inset 3px 0 0 var(--violet)}
+.loclist li{border:0;border-radius:var(--r);background:var(--bg2)}
+.loclist .del{border-radius:var(--r-sm)}
+.pbar{height:4px;border:0;border-radius:2px;background:var(--line)}
+.pbar i{background:var(--violet);border-radius:2px}
+.pbar.big{height:4px;margin:12px 0 10px}
+#mueSeg{border-radius:var(--r)}
+.pbar.big{display:block;aspect-ratio:auto;width:100%;overflow:hidden}   /* (chocaba con .big de las fotos y quedaba como un puntito) */
+.imp-item img,.thumbs button{border-radius:var(--r-sm)}
+
+/* Campos */
+.fld{height:46px;border-radius:var(--r);font:500 16px var(--sans);letter-spacing:.03em}
+.fld:focus,.pin-box input:focus{box-shadow:none}
+.fld.sm{height:40px}
+.qin{height:36px;border-radius:var(--r-sm);padding:0 6px}
+#qtyLocIn::placeholder{text-transform:none;letter-spacing:0}
+.pin-box input{height:46px;border-radius:var(--r);font-size:16px;letter-spacing:.04em;padding:0 14px}
+#pedView .sm{height:44px;border-radius:var(--r)}
+.stepper .btn{width:46px;height:46px}
+
+/* Ventanas */
+dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
+.pin-box{border:0;border-radius:12px;padding:20px;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.pin-box h2{font:600 18px/1.25 var(--sans);letter-spacing:0}
+.pin-box .row .btn{flex:1 1 0}
+.login-logo{width:64px;height:64px;border-radius:14px;align-self:flex-start;flex:none}
+#admTabs{flex-wrap:nowrap!important;overflow-x:auto;max-width:100%;scrollbar-width:none}
+#admTabs::-webkit-scrollbar{display:none}
+#admTabs .seg-b{flex:none;white-space:nowrap}
+.sheet,.crop,.scan,.cam{border:0;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.side h2{font:600 19px/1.3 var(--sans);letter-spacing:0}
+.x,.nav{border:0;border-radius:var(--r-sm);background:rgba(0,0,0,.5)}
+.x{width:36px;height:36px;font-size:20px}
+.zoom{border:0;border-radius:var(--r-sm);background:rgba(0,0,0,.55)}
+@keyframes subir{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+@media(max-width:640px){
+  /* las ventanas suben desde abajo, a todo lo ancho */
+  dialog:not(#loginDlg):has(> .pin-box){margin:auto 0 0;width:100%;max-width:100%}
+  dialog:not(#loginDlg) > .pin-box{width:100%!important;max-width:100%;max-height:92dvh!important;border-radius:14px 14px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));animation:subir .16s ease-out}
+  dialog:not(#loginDlg) > .pin-box::before{content:'';display:block;flex:none;width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 4px}
+  /* la entrada ocupa toda la pantalla, como cualquier app */
+  dialog#loginDlg{margin:0;width:100%;height:100%}
+  #loginDlg > .pin-box{width:100%;height:100dvh;max-height:none;border-radius:0;box-shadow:none;padding:calc(40px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));background:var(--bg)}
+  #loginDlg > .pin-box h2{font-size:24px}
+  /* las fotos de un producto se ven a pantalla completa */
+  dialog#viewer{margin:0;width:100%;height:100%}
+  #viewer .sheet{width:100%;height:100dvh;max-height:100dvh;border-radius:0;box-shadow:none}
+  .side{padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){dialog > .pin-box{animation:none!important}}
+
+/* Avisos cortos abajo, como en cualquier app */
+#toast{left:12px;right:12px;margin:0 auto;max-width:520px;translate:0 12px;border:0;border-radius:var(--r);background:var(--surface2);padding:12px 16px;font:500 14px/1.35 var(--sans);text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#toast.on{translate:0 0}
+@media(max-width:900px){body:not(.ventas) #toast{bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px)}}
 </style>
 </head>
 <body>
@@ -483,11 +666,11 @@ body.ventas #locShare { display: none !important; }
   <div class="wrap mast-in">
     <div class="brandline"><h1 class="wordmark">Multipart Bodega</h1><span class="suc-tag" id="sucName"></span><button class="edit-btn" id="adminBtn" hidden>Admin</button></div>
     <nav class="tabs" role="tablist">
-      <button class="tab" id="tabCat" role="tab" aria-selected="true">Catálogo</button>
-      <button class="tab" id="tabUbi" role="tab" aria-selected="false">Ubicaciones</button>
-      <button class="tab" id="tabMue" role="tab" aria-selected="false">Muestreo</button>
-      <button class="tab" id="tabPed" role="tab" aria-selected="false">Pedidos</button>
-      <button class="tab" id="tabRec" role="tab" aria-selected="false">Registro</button>
+      <button class="tab" id="tabCat" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Catálogo</span></button>
+      <button class="tab" id="tabUbi" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11.1a6.5 6.5 0 0 1 13 0C18.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.9" r="2.4"/></svg><span>Ubicaciones</span></button>
+      <button class="tab" id="tabMue" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9.2 4.5V3h5.6v1.5"/><path d="M8.8 13.2l2.2 2.2 4.3-4.5"/></svg><span>Muestreo</span></button>
+      <button class="tab" id="tabPed" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-3-1.7-3 1.7-3-1.7-3 1.7z"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg><span>Pedidos</span></button>
+      <button class="tab" id="tabRec" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Registro</span></button>
     </nav>
   </div>
 </header>
@@ -797,6 +980,7 @@ body.ventas #locShare { display: none !important; }
 
 <dialog id="loginDlg" aria-label="Entrar">
   <div class="pin-box">
+    <img class="login-logo" src="icon-192.png" alt="" width="64" height="64" onerror="this.remove()">
     <h2>Multipart Bodega</h2>
     <p style="color:var(--mute);font-size:15px" id="loginHelp">Elige la sucursal y toca tu nombre para entrar.</p>
     <div class="seg" id="loginSeg" role="group" aria-label="Sucursal"></div>
@@ -853,7 +1037,6 @@ body.ventas #locShare { display: none !important; }
       <ul class="loclist" id="qtyLocList" style="max-height:min(28dvh,220px)"></ul>
       <div class="qrow" style="margin-top:8px"><input id="qtyLocIn" maxlength="40" autocomplete="off" placeholder="Nueva ubicación, ej: 3B2" style="flex:1 1 100%;min-width:0;letter-spacing:.05em;text-transform:uppercase;font-size:16px" aria-label="Nueva ubicación"><input id="qtyLocQ" class="qin" type="number" inputmode="numeric" min="0" max="999999" placeholder="Cant." aria-label="Cantidad en la nueva ubicación" style="width:96px;flex:none;letter-spacing:normal"><button class="btn" id="qtyLocAdd" style="flex:1;height:38px;padding:0 14px">Agregar ubicación</button></div>
     </div>
-    <div id="qtyShare" class="shnote" hidden></div>
     <div class="pin-err" id="qtyErr" aria-live="polite"></div>
     <div class="row"><button class="btn tape" id="qtyOk">Guardar cantidad</button></div>
     <div class="row"><button class="btn" id="qtySkip">Sin cantidad</button><button class="btn" id="qtyNo">Cancelar</button></div>
@@ -910,7 +1093,6 @@ body.ventas #locShare { display: none !important; }
     <input id="locIn" maxlength="40" autocomplete="off" placeholder="Nueva ubicación, ej: 12A1" style="letter-spacing:.05em;text-transform:uppercase" aria-label="Nueva ubicación">
     <div class="qrow"><input id="locQ" class="qin" type="number" inputmode="numeric" min="0" max="999999" placeholder="Cant." aria-label="Cantidad (opcional)"><small>¿Cuántas hay aquí? (opcional)</small></div>
     <div class="pin-err" id="locErr" aria-live="polite"></div>
-    <div id="locShare" class="shnote" hidden></div>
     <div class="row">
       <button class="btn tape" id="locOk">Agregar ubicación</button>
       <button class="btn" id="locNo">Cerrar</button>
@@ -1004,8 +1186,40 @@ body.ventas #locShare { display: none !important; }
 /* =====================================================================
    CONFIGURACIÓN: pega aquí la URL de tu Apps Script (termina en /exec)
    ===================================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbw62krGPJ8q8GwrfdFT7a67tH3JTHSBUXkZVeqlPZROC1ilREeT7UsJ3ZNlgSfI6UOt/exec';
-const SERVER_MIN = 34;   // versión mínima de Code.gs que necesita esta web
+const API_URL = 'https://script.google.com/macros/s/AKfycbwtElnUEzlBPsd6F4pnmUDG6xd38LmOEorQe-6CYH8D8C5sCZIE5Jp-li2y1vJHD9zC/exec';
+const SERVER_MIN = 35;   // versión mínima de Code.gs que necesita esta web
+/* Botón «atrás» del teléfono: cierra la ventana que está abierta en vez de salirse de la app. */
+const ATRAS = { pila: [], armado: false, saltar: 0 };
+(() => {
+  const abrir = HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal = function () {
+    const r = abrir.apply(this, arguments);
+    if (this.id === 'loginDlg') return r;   // la entrada no se cierra: «atrás» ahí sale de la app como siempre
+    ATRAS.pila = ATRAS.pila.filter(d => d !== this && d.open); ATRAS.pila.push(this);
+    if (!ATRAS.armado) { ATRAS.armado = true; try { history.pushState({ atras: 1 }, ''); } catch (e) {} }
+    return r;
+  };
+  const abiertas = () => ATRAS.pila.filter(d => d.open);
+  document.addEventListener('close', e => {
+    if (!(e.target instanceof HTMLDialogElement)) return;
+    setTimeout(() => {
+      ATRAS.pila = abiertas();
+      if (ATRAS.armado && !ATRAS.pila.length) { ATRAS.armado = false; ATRAS.saltar++; history.back(); }
+    }, 80);
+  }, true);
+  window.addEventListener('popstate', () => {
+    if (ATRAS.saltar) { ATRAS.saltar--; return; }
+    ATRAS.armado = false;
+    const d = abiertas().pop();
+    if (d) {
+      const ev = new Event('cancel', { cancelable: true });
+      d.dispatchEvent(ev);
+      if (!ev.defaultPrevented) d.close();
+    }
+    if (abiertas().length) { ATRAS.armado = true; try { history.pushState({ atras: 1 }, ''); } catch (e) {} }
+  });
+  if (history.state && history.state.atras) { ATRAS.saltar++; history.back(); }   // quedó de antes de recargar
+})();
 // Sucursales: el "id" debe ser igual al de Code.gs. Cada una tiene SU PROPIA hoja de Google (su catálogo, fotos y ubicaciones).
 // embebido: true = usa el catálogo incluido abajo mientras descarga el de su hoja (solo sirve para una sucursal).
 const SUCURSALES = [
@@ -1434,7 +1648,8 @@ function hl(it) {
 const locHTML = it => (it.u || EDIT)
   ? `<span class="locwrap"><span class="bin${it.u ? '' : ' none'}">${it.u ? esc(it.u) + qTag((it.ubs || [])[(it.ubs || []).length - 1]) : 'Sin ubicación'}</span>${(it.ubs || []).length > 1 ? `<span class="more-loc" title="${it.ubs.length} ubicaciones">+${it.ubs.length - 1}</span>` : ''}${EDIT ? '<button class="loc-edit" data-act="loc" aria-label="Editar ubicaciones">Ubicaciones</button>' : ''}</span>` : '';
 function stkLinea(it) {
-  try { if (!STK.t) return ''; const q = stkQty(it.c); return q === null ? '' : `<div class="stkq">En sistema: ${q} PCS al ${stkCorta(STK.t)}</div>`; } catch (e) { return ''; }
+  try { if (!STK.t) return ''; const q = stkQty(it.c); if (q === null) return ''; const d = new Date(STK.t);
+  return `<div class="stkq">En sistema: ${q} PCS<span>${DIAS[d.getDay()].slice(0, 3)} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} · ${hora12(d)}</span></div>`; } catch (e) { return ''; }
 }
 function card(it) {
   const f = fotosDe(it), ok = f.length > 0;
@@ -1760,11 +1975,12 @@ const fmtWhen = x => { if (!x.t) return 'Ubicación original'; const d = new Dat
 function drawLocList() {
   const L = (locItem.ubs || []).slice().reverse();
   $('#locList').innerHTML = L.length
-    ? L.map((x, k) => `<li><span class="bin">${esc(x.u)}</span>${qTag(x)}<span class="when">${k === 0 ? 'Última · ' : ''}${esc(fmtWhen(x))}</span>${cpBtn(x.u, 'u|' + locItem.c + '|' + x.u)}<button class="mini" data-qty="${esc(x.u)}">${qOf(x) === null ? 'Poner cantidad' : 'Cambiar cantidad'}</button><button class="mini del" data-del="${esc(x.u)}" aria-label="Quitar la ubicación ${esc(x.u)}">Quitar</button></li>`).join('')
+    ? L.map((x, k) => `<li class="lrow"><div class="lr-top"><span class="bin">${esc(x.u)}</span>${qTag(x)}${k === 0 && L.length > 1 ? '<span class="tag">Principal</span>' : ''}<span class="lr-act">${cpBtn(x.u, 'u|' + locItem.c + '|' + x.u)}<button class="mini del" data-del="${esc(x.u)}" aria-label="Quitar la ubicación ${esc(x.u)}">Quitar</button></span></div>` +
+      `<div class="lr-sub"><span class="when">${esc(fmtWhen(x))}</span><button class="mini" data-qty="${esc(x.u)}">${qOf(x) === null ? 'Poner cantidad' : 'Cambiar cantidad'}</button></div></li>`).join('')
     : '<li class="none">Este producto no tiene ubicaciones</li>';
 }
 function openLoc(it) {
-  locItem = it; $('#locFor').textContent = it.d; $('#locShare').hidden = true; $('#locIn').value = ''; $('#locErr').textContent = '';
+  locItem = it; $('#locFor').textContent = it.d; $('#locIn').value = ''; $('#locErr').textContent = '';
   drawLocList(); $('#locDlg').showModal(); $('#locIn').focus();
 }
 function setLocs(it, arr) {
@@ -1792,7 +2008,7 @@ function askQty(titulo, sub, valor, obligatoria, opts) {
     const done = v => { if (fin) return; fin = true; d.close(); res(v); };
     $('#qtySkip').hidden = !!obligatoria;
     const it = opts && opts.it, pend = {};
-    $('#qtyLocs').hidden = !it; $('#qtyLocIn').value = ''; $('#qtyLocQ').value = ''; $('#qtyShare').hidden = true;
+    $('#qtyLocs').hidden = !it; $('#qtyLocIn').value = ''; $('#qtyLocQ').value = '';
     const err = t => { $('#qtyErr').textContent = t || ''; };
     // total = suma de las cantidades de cada ubicación (si hay al menos una escrita)
     const recalc = () => {
@@ -1813,7 +2029,7 @@ function askQty(titulo, sub, valor, obligatoria, opts) {
       const u = b.dataset.ldel;
       if (!confirm(`¿Quitar la ubicación ${u} de este producto? Las demás se quedan.`)) return;
       err('Quitando…'); b.disabled = true;
-      try { const q = await opts.del(u); delete pend[u]; $('#qtyShare').hidden = true; drawQL(); recalc(); err(''); toast(q ? QMSG : 'Ubicación quitada', q ? 3800 : 2200); }
+      try { const q = await opts.del(u); delete pend[u]; drawQL(); recalc(); err(''); toast(q ? QMSG : 'Ubicación quitada', q ? 3800 : 2200); }
       catch (x) { err('No se pudo quitar: ' + x.message); b.disabled = false; }
     };
     const agregar = async () => {
@@ -1822,9 +2038,9 @@ function askQty(titulo, sub, valor, obligatoria, opts) {
       if (!v) { err('Escribe la ubicación'); return; }
       const qt = $('#qtyLocQ').value.trim(), qn = qt === '' ? null : Math.round(+qt);
       if (qt !== '' && (isNaN(qn) || qn < 0 || qn > 999999)) { err('La cantidad debe ser un número'); return; }
-      const otros = (locIdx().get(v) || []).filter(i => i.c !== it.c), yaTenia = (it.ubs || []).some(x => x.u === v);
+      const yaTenia = (it.ubs || []).some(x => x.u === v);
       err('Guardando…'); $('#qtyLocAdd').disabled = true;
-      try { const q = await opts.add(v, qn); delete pend[v]; { const sh = locAviso(v, otros, yaTenia); $('#qtyShare').innerHTML = sh; $('#qtyShare').hidden = !sh; } $('#qtyLocIn').value = ''; $('#qtyLocQ').value = ''; drawQL(); recalc(); err(''); toast(q ? QMSG : 'Ubicación agregada', q ? 3800 : 2200); }
+      try { const q = await opts.add(v, qn); delete pend[v]; $('#qtyLocIn').value = ''; $('#qtyLocQ').value = ''; drawQL(); recalc(); err(''); toast(q ? QMSG : (yaTenia ? 'Ya la tenía · quedó como principal' : 'Ubicación agregada'), q ? 3800 : 2200); }
       catch (x) { err('No se pudo guardar: ' + x.message); }
       $('#qtyLocAdd').disabled = false;
     };
@@ -1876,13 +2092,12 @@ async function addLoc() {
   try {
     const qt = $('#locQ').value.trim(), qn = qt === '' ? null : Math.round(+qt);
     if (qt !== '' && (isNaN(qn) || qn < 0)) { $('#locErr').textContent = 'La cantidad debe ser un número'; return; }
-    const otros = (locIdx().get(v) || []).filter(i => i.c !== locItem.c), yaTenia = (locItem.ubs || []).some(x => x.u === v); $('#locShare').hidden = true;
+    const yaTenia = (locItem.ubs || []).some(x => x.u === v);
     const r = await apiQ('ubicacion_add', qn === null ? { codigo: locItem.c, ubicacion: v } : { codigo: locItem.c, ubicacion: v, cantidad: qn });
     if (!r.ok) throw new Error(r.error || 'Error');
-    if (r.queued) { localAdd(locItem, v, undefined, qn === null ? undefined : qn); toast(QMSG, 3800); } else { setLocs(locItem, r.ubs); logLocal(locItem, v, 'agregada'); toast('Ubicación agregada'); }
+    if (r.queued) { localAdd(locItem, v, undefined, qn === null ? undefined : qn); toast(QMSG, 3800); } else { setLocs(locItem, r.ubs); logLocal(locItem, v, 'agregada'); toast(yaTenia ? 'Ya la tenía · quedó como principal' : 'Ubicación agregada'); }
     $('#locIn').value = ''; $('#locQ').value = ''; $('#locErr').textContent = '';
     UBI.locIdx = null;
-    const sh = locAviso(v, otros, yaTenia); $('#locShare').innerHTML = sh; $('#locShare').hidden = !sh;
   } catch (e) { $('#locErr').textContent = 'No se pudo guardar: ' + e.message; }
 }
 async function delLoc(u) {
@@ -2228,7 +2443,7 @@ async function sync() {
   if (!IDX.length) $('#count').textContent = 'Cargando el catálogo de ' + nombre + '…';
   try { await flushOutbox(); } catch (e) {}
   if (!live()) return;
-  stkRefresh().then(ch => { if (ch && live()) repaintCards(); });
+  stkRefresh();
   s.textContent = 'Actualizando fotos…';
   try {
     const j = await apiGet({ action: 'list' });
@@ -2574,16 +2789,6 @@ function locIdx() {
   IDX.forEach(it => (it.ubs || []).forEach(x => { if (!m.has(x.u)) m.set(x.u, []); m.get(x.u).push(it); }));
   return (UBI.locIdx = m);
 }
-// Aviso: qué otros productos ya estaban en esa ubicación (solo si comparten ubicación)
-function shareHTML(loc, otros) {
-  if (!otros.length) return '';
-  const lista = otros.slice(0, 8).map(i => `<li>${esc(i.d)} <small style="color:var(--mute)">${esc(i.c)}</small></li>`).join('');
-  return `<b>En ${esc(loc)} ya ${otros.length === 1 ? 'está 1 producto' : 'están ' + otros.length + ' productos'}:</b><ul style="margin:4px 0 0 18px;padding:0">${lista}</ul>` + (otros.length > 8 ? `<div>…y ${otros.length - 8} más</div>` : '');
-}
-// Aviso completo al agregar una ubicación: si este mismo producto ya la tenía y qué otros productos hay ahí
-function locAviso(loc, otros, yaTenia) {
-  return (yaTenia ? `<div><b>Este producto ya tenía la ubicación ${esc(loc)}</b></div>` : '') + shareHTML(loc, otros);
-}
 const locCount = loc => (locIdx().get(loc) || []).length;
 const pendCount = loc => UBI.rows.filter(r => r.st === 'pend' && (!loc || r.loc === loc)).length;
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
@@ -2591,8 +2796,8 @@ const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 function drawUbiHas() {
   const f = ubFinal(), el = $('#ubHas'); if (!el) return;
   if (!f) { el.innerHTML = ''; return; }
-  const n = locCount(f), p = pendCount(f);
-  el.innerHTML = `En <b>${esc(f)}</b> hay <b>${n}</b> ${n === 1 ? 'producto' : 'productos'}` + (p ? ` · <b>+${p}</b> por guardar` : '');
+  const p = pendCount(f);
+  el.innerHTML = p ? `<b>+${p}</b> por guardar en <b>${esc(f)}</b>` : '';
 }
 
 // Agrega un producto a la lista "por guardar". NO guarda nada todavía.
@@ -2634,7 +2839,6 @@ function renderUbi() {
     h += `<div class="ubhead"><h3>Por guardar</h3><span class="cntbadge new">${pend.length}</span></div>`;
     byLoc.forEach((rows, loc) => {
       h += `<div class="ubgroup"><div class="ubgh"><span class="bin">${esc(loc)}</span>${cpBtn(loc, 'g|' + loc)}` +
-        `<span class="cntbadge" title="Productos que ya están guardados en esta ubicación">${locCount(loc)} ya en ${esc(loc)}</span>` +
         `<span class="cntbadge new" title="Productos por guardar">+${rows.length}</span></div>` +
         rows.map(r => `<div class="ubrow"><div><b>${esc(r.it.d)}</b><small>${esc(r.it.c)}</small></div><input class="qin" type="number" inputmode="numeric" min="0" max="999999" data-qr="${r.id}" value="${r.cant != null ? r.cant : ''}" placeholder="Cant." aria-label="Cantidad de ${esc(r.it.d)} (opcional)"><button class="mini" data-rm="${r.id}" aria-label="Quitar de la lista">Quitar</button></div>`).join('') + '</div>';
     });
@@ -2642,7 +2846,6 @@ function renderUbi() {
   }
   if (res.length) {
     const n = { ok: 0, dup: 0, bad: 0 }; res.forEach(r => { if (r.st === 'ok') n.ok++; else if (r.st === 'dup') n.dup++; else if (r.st === 'nf' || r.st === 'err') n.bad++; });
-    Object.keys(UBI.notes || {}).forEach(loc => { const sh = shareHTML(loc, UBI.notes[loc]); if (sh) h += `<div class="shnote">${sh}</div>`; });
     h += `<div class="ubhead"><h3>Resultado</h3><span class="tag good">${n.ok} guardados</span><span class="tag warn">${n.dup} ya estaban</span>${n.bad ? `<span class="tag bad">${n.bad} con problema</span>` : ''}<span class="grow"></span><button class="mini" id="ubClear">Limpiar</button></div>`;
     h += res.map(r => {
       const cls = r.st === 'dup' ? ' dup' : (r.st === 'nf' || r.st === 'err') ? ' bad' : '';
@@ -2662,7 +2865,6 @@ function renderUbi() {
 async function guardarLista() {
   const pend = UBI.rows.filter(r => r.st === 'pend'); if (!pend.length) return;
   const byLoc = {}; pend.forEach(r => { (byLoc[r.loc] = byLoc[r.loc] || []).push(r); });
-  UBI.notes = {}; Object.keys(byLoc).forEach(loc => { const mine = new Set(byLoc[loc].map(r => r.it.c)); UBI.notes[loc] = (locIdx().get(loc) || []).filter(i => !mine.has(i.c)); });
   const b = $('#ubSave'), msg = $('#ubSaveMsg'); if (b) b.disabled = true; if (msg) msg.textContent = 'Guardando…';
   let ok = 0, dup = 0, bad = 0, q = 0;
   try {
@@ -2887,7 +3089,7 @@ function enterApp() {
   document.body.classList.remove('locked');
   $('#sucName').textContent = sucInfo(SES.suc).nombre + (isMaster() ? '' : ' · ' + (SES.nombre || SES.usuario));   // el administrador de sucursal también muestra su nombre
   $('#adminBtn').hidden = !isAdmin(); $('#resBtn').hidden = !isAdmin(); $('#stkBtn').hidden = !isAdmin();
-  stkLoad().then(() => { mueStkAutoAll(); repaintCards(); return stkRefresh(); }).then(ch => { if (ch) { repaintCards(); if (MUE.cur) drawMueDet(); } });
+  stkLoad().then(() => { mueStkAutoAll(); repaintCards(); return stkRefresh(); });
   document.body.classList.toggle('ventas', isVentas());
   pushInit();
   OUT.items = []; OUT.key = ''; mueLoadLocal(); REC.user = isAdmin() ? '' : '__yo'; pedLoadCache(); LOCQ = null; copiedLoad(); REC.users = new Set(); REC.usersLoaded = false; REC.q = ''; $('#recQ').value = ''; CODEMAP = null;
@@ -3115,23 +3317,30 @@ async function stkRefresh() {
     const j = await apiPost('stock_get', { desde: STK.t });
     if (k !== stkKey() || !j || !j.ok || !j.hay || !j.items || j.t === STK.t) return false;
     stkSet(j.t, j.u, j.n, j.nombre, j.items, true);
-    mueStkAutoAll();
+    stkCambio();
     return true;
   } catch (e) { return false; } finally { STK.busy = false; }
 }
-const stkCuando = ms => { const d = new Date(ms); return `${fFecha(d)} ${fHora(d)}`; };
-const stkCorta = ms => { const d = new Date(ms); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)}`; };
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const hora12 = d => { const h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
+const stkCuando = ms => { const d = new Date(ms); return `${DIAS[d.getDay()]} ${fFecha(d)}, ${hora12(d)}`; };   // domingo 29/11/2026, 5:35 p. m.
+const stkCorta = ms => { const d = new Date(ms); return `${DIAS[d.getDay()].slice(0, 3)} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)} · ${hora12(d)}`; };   // dom 29/11/26 · 5:35 p. m.
 // Si hay un Excel de existencias más nuevo, los productos que aún no se cuentan toman la cantidad nueva (los ya contados conservan la que tenían al contarlos).
 function mueStkAuto(m) {
   if (!STK.t || !m || m.estado === 'cerrado') return false;
   let ch = false;
   m.items.forEach(x => {
     if (x.e === 'ok' || (x.sf || m.sf || 0) >= STK.t) return;
-    const q = stkQty(x.c); if (q === null) return;
-    x.s = q; x.sf = STK.t; ch = true;
+    x.s = stkQty(x.c); x.sf = STK.t; ch = true;   // si ya no viene en el Excel queda «No está en el Excel»
   });
   if (ch) { m.sf = STK.t; mueTouch(m); }
   return ch;
+}
+// Algo cambió en las existencias: se redibuja todo lo que las muestra
+function stkCambio() {
+  mueStkAutoAll(); repaintCards();
+  if (MUE.cur && !$('#mueDet').hidden) drawMueDet();
+  if ($('#stkDlg').open) drawStkInfo();
 }
 function mueStkAutoAll() { let ch = false; Object.values(LMUE).forEach(m => { if (mueStkAuto(m)) ch = true; }); if (ch && MUE.cur) drawMueDet(); return ch; }
 function drawMueStk(m) {
@@ -3155,7 +3364,7 @@ $('#mueStk').addEventListener('click', async e => {
   if (MUE.cur !== m) return;
   if (!STK.t) { toast('No hay existencias cargadas', 3000); drawMueStk(m); return; }
   if (m.items.every(x => (x.sf || m.sf || 0) >= STK.t)) { toast('Ya están al día', 2200); drawMueStk(m); return; }
-  m.items.forEach(x => { const q = stkQty(x.c); if (q !== null) { x.s = q; x.sf = STK.t; } }); m.sf = STK.t; mueTouch(m); drawMueDet();
+  m.items.forEach(x => { x.s = stkQty(x.c); x.sf = STK.t; }); m.sf = STK.t; mueTouch(m); drawMueDet();
   toast('Existencias actualizadas', 2500);
 });
 function drawMueDet() {
@@ -3176,7 +3385,7 @@ function drawMueDet() {
     const it = CODEMAP_get(x.c), ub = it && it.u ? it.u : x.u;
     const bins = it && it.ubs && it.ubs.length ? it.ubs.slice().reverse().slice(0, 3).map((b, k) => `<span class="lc"><span class="bin${k ? ' old' : ''}">${esc(b.u)}</span>${cpBtn(b.u, 'u|' + x.c + '|' + b.u, 'sm')}</span>`).join('') : '<span class="bin none">Sin ubicación</span>';
     const sfx = x.sf || m.sf || 0;
-    const sis = !sfx ? '' : x.s == null ? '<span class="tag">No está en el Excel</span>' : `<span class="tag warn">En sistema: ${x.s} PCS al ${esc(stkCorta(sfx))}</span>`;
+    const sis = !sfx ? '' : x.s == null ? '<span class="tag">No está en el Excel</span>' : `<span class="tag warn sis"><span>En sistema: <span class="sq">${x.s} PCS</span></span><small>${esc(stkCorta(sfx))}</small></span>`;
     const dif = sfx && x.e === 'ok' && x.q != null && x.s != null ? (x.q === x.s ? '<span class="tag good">Cuadra</span>' : `<span class="tag bad">Diferencia ${x.q - x.s > 0 ? '+' : ''}${Math.round((x.q - x.s) * 100) / 100}</span>`) : '';
     const acts = x.e !== 'ok'
       ? `<button class="mb ok" data-mq="${esc(x.c)}">Poner cantidad</button><button class="mini" data-ml="${esc(x.c)}">Cambiar ubicación</button>`
@@ -3246,7 +3455,7 @@ function mueDoc(m) {
     rows, st, ult, pzSis, pzCont, difs, cuadran, f,
     title: m.nombre,
     l1: `${sucInfo(SES.suc).nombre} · Auxiliar: ${m.usuario} · Inicio: ${mueFecha(m.inicio)} · ${m.estado === 'cerrado' ? 'Cerrado' : 'Abierto'}`,
-    l2: ult ? `Cantidad del sistema al ${stkCuando(ult)}` : 'Sin existencias del sistema en este muestreo',
+    l2: ult ? `Cantidad del sistema: ${stkCuando(ult)}` : 'Sin existencias del sistema en este muestreo',
     l3: `Contados ${st.ok} de ${st.total} · ${st.pe} pendientes · ${pzCont} PCS contadas` + (ult ? ` · ${difs} con diferencia · ${cuadran} cuadran` : ''),
     nombreArchivo: 'Muestreo - ' + m.nombre.replace(/[\\/:*?"<>|]+/g, ' ').trim() + ' - ' + f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0')
   };
@@ -3424,7 +3633,7 @@ function stkParse(XL, buf) {
   return { rows: [...mp.values()], rep, sinCant, colCant: String(T[h][cq]).trim() };
 }
 function drawStkInfo() {
-  $('#stkInfo').innerHTML = STK.t ? `Última carga: <b>${esc(stkCuando(STK.t))}</b> · ${STK.n || STK.m.size} productos${STK.u ? ' · por ' + esc(STK.u) : ''}${STK.nombre ? ' · ' + esc(STK.nombre) : ''}` : 'Todavía no hay existencias cargadas en esta sucursal.';
+  $('#stkInfo').innerHTML = STK.t ? `Actualizadas: <b>${esc(stkCuando(STK.t))}</b> · ${STK.n || STK.m.size} productos${STK.u ? ' · por ' + esc(STK.u) : ''}${STK.nombre ? ' · ' + esc(STK.nombre) : ''}` : 'Todavía no hay existencias cargadas en esta sucursal.';
 }
 $('#stkBtn').addEventListener('click', () => {
   SK.rows = []; SK.busy = false; $('#stkFile').value = ''; $('#stkMsg').textContent = ''; $('#stkPrev').innerHTML = ''; $('#stkGo').hidden = true; $('#stkGo').disabled = false;
@@ -3463,8 +3672,8 @@ $('#stkGo').addEventListener('click', async () => {
       hecho += j.guardados || 0; if (fin) t = j.t;
     }
     stkSet(t || Date.now(), SES.usuario || 'OWNER', hecho, SK.nombre, rows.map(x => [x.c, x.q]), true);
-    m.textContent = `${hecho} productos cargados`; $('#stkGo').hidden = true; $('#stkPrev').innerHTML = ''; SK.rows = []; $('#stkFile').value = '';
-    drawStkInfo(); mueStkAutoAll(); if (MUE.cur) drawMueDet();
+    m.textContent = `Listo · ${hecho} productos`; $('#stkGo').hidden = true; $('#stkPrev').innerHTML = ''; SK.rows = []; $('#stkFile').value = '';
+    stkCambio();
   } catch (err) {
     m.textContent = (err instanceof NetErr ? 'Se cortó el internet' : err.message) + '. No se terminó de cargar, inténtalo de nuevo.'; b.disabled = false;
   } finally { SK.busy = false; $('#stkNo').disabled = false; $('#stkFile').disabled = false; }
@@ -3732,7 +3941,7 @@ async function impSend(soloVer, onProg) {
         hecho += j.guardados || 0; if (fin) tt = j.t;
       }
       t.stk = hecho;
-      if (suc === SES.suc && hecho) { stkSet(tt || Date.now(), SES.usuario || 'OWNER', hecho, IMP.nombre || '', sr.map(x => [x.c, x.q]), true); mueStkAutoAll(); repaintCards(); if (MUE.cur) drawMueDet(); }
+      if (suc === SES.suc && hecho) { stkSet(tt || Date.now(), SES.usuario || 'OWNER', hecho, IMP.nombre || '', sr.map(x => [x.c, x.q]), true); stkCambio(); }
     }
     out.push(t);
   }
@@ -3785,7 +3994,7 @@ $('#impGo').addEventListener('click', async () => {
   go.disabled = true;
   try {
     const ts = await impSend(false, (nom, n) => { m.textContent = `Guardando en ${nom}… ${n} de ${IMP.rows.length}`; });
-    m.innerHTML = '✓ Listo.' + ts.map(t => `<br><b>${t.nuevos}</b> productos nuevos agregados a <b>${esc(sucInfo(t.suc).nombre)}</b>` + (modo === 'nuevos' ? ` (${t.yaExisten} ya existían).` : ` y <b>${t.ubCambian}</b> ubicaciones actualizadas.`) + (t.stk ? ` Existencias: <b>${t.stk}</b> productos.` : '')).join('');
+    m.innerHTML = 'Listo.' + ts.map(t => `<br><b>${t.nuevos}</b> productos nuevos agregados a <b>${esc(sucInfo(t.suc).nombre)}</b>` + (modo === 'nuevos' ? ` (${t.yaExisten} ya existían).` : ` y <b>${t.ubCambian}</b> ubicaciones actualizadas.`) + (t.stk ? ` Existencias: <b>${t.stk}</b> productos.` : '')).join('');
     UBI.locIdx = null;
     IMP.rows = []; go.hidden = true;
     if (suc === SES.suc || suc === '*') sync();
@@ -3846,7 +4055,7 @@ $('#admRun').addEventListener('click', async () => {
       total += j.copiadas; rep += j.repetidas || 0; prod += j.productosAgregados || 0; errs += j.errores || 0; if (j.msgError) lastErr = j.msgError;
       if ((!j.copiadas && !j.repetidas) || j.restantes <= 0) break;
     }
-    m.innerHTML = `✓ Listo: <b>${total}</b> fotos copiadas` + (rep ? ` · <b>${rep}</b> repetidas omitidas (ya estaban)` : '') + (prod ? ` · <b>${prod}</b> productos agregados` : '') + (errs ? ` · ${errs} con error${lastErr ? ' (' + lastErr + ')' : ''}: reintenta` : '');
+    m.innerHTML = `Listo: <b>${total}</b> fotos copiadas` + (rep ? ` · <b>${rep}</b> repetidas omitidas (ya estaban)` : '') + (prod ? ` · <b>${prod}</b> productos agregados` : '') + (errs ? ` · ${errs} con error${lastErr ? ' (' + lastErr + ')' : ''}: reintenta` : '');
     if (ADM.d === SES.suc) sync();
   } catch (e) { m.textContent = (e instanceof NetErr ? 'Se cortó el internet' : e.message) + `. Llevas ${total} fotos copiadas: vuelve a tocar «Pasar ahora» para seguir.`; }
   ADM.busy = false; $('#admRun').disabled = false;
@@ -4121,7 +4330,7 @@ async function pushInit() {
   try {
     if (pushOK() && Notification.permission === 'granted') {
       const sub = await pushSub(true);
-      if (sub) { await apiPost('push_registrar', { endpoint: sub.endpoint }); b.textContent = 'Avisos ✓'; b.classList.add('on'); return; }
+      if (sub) { await apiPost('push_registrar', { endpoint: sub.endpoint }); b.textContent = 'Avisos activos'; b.classList.add('on'); return; }
     }
   } catch (e) {}
   b.textContent = 'Avisos'; b.classList.remove('on');
@@ -4624,7 +4833,7 @@ async function autoTick(ahora) {
   autoBusy = true;
   try {
     autoN++; mueResend(false);
-    if (!isVentas()) await pedLoadRemote();                                   // pedidos nuevos (cada 20 s)
+    if (!isVentas()) { stkRefresh(); await pedLoadRemote(); }               // existencias y pedidos nuevos (cada 20 s)
     if (!$('#mueView').hidden && !MUE.cur) await mueLoadRemote();             // muestreos de otros dispositivos
     if ((ahora || autoN % 3 === 0) && !hayDialogo() && !OUT.items.length && !escribiendo()) await sync();   // catálogo, fotos y ubicaciones (cada 60 s)
   } catch (e) {} finally { autoBusy = false; }
