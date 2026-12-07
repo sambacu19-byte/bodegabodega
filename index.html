@@ -249,6 +249,7 @@ dialog#lbDlg{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0}
 .camMsg{padding:12px 16px 0;background:var(--surface);min-height:36px;font:600 14px var(--sans);color:var(--violet-hi)}
 .camBar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 18px;background:var(--surface)}
 .camBar .btn{flex:none;min-width:90px;height:46px}
+#camFlip{max-width:118px;white-space:normal;line-height:1.15;font-size:13.5px}
 .shutter{width:68px;height:68px;border-radius:50%;border:4px solid var(--violet-hi);background:var(--violet);box-shadow:inset 0 0 0 4px var(--surface);flex:none}
 .shutter:disabled{opacity:.4}
 
@@ -631,9 +632,23 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
 .pin-box h2{font:600 18px/1.25 var(--sans);letter-spacing:0}
 .pin-box .row .btn{flex:1 1 0}
 .login-logo{width:64px;height:64px;border-radius:14px;align-self:flex-start;flex:none}
-#admTabs{flex-wrap:nowrap!important;overflow-x:auto;max-width:100%;scrollbar-width:none}
-#admTabs::-webkit-scrollbar{display:none}
-#admTabs .seg-b{flex:none;white-space:nowrap}
+/* Ventanas: nada se aplasta cuando el contenido es largo; la ventana completa se desplaza
+   (antes las pestañas de Admin quedaban de 6 px de alto al cargar la lista de auxiliares) */
+.pin-box > *{flex-shrink:0}
+/* Pestañas de Admin: todas a la vista, en varias filas si no caben */
+#admTabs{flex-wrap:wrap;border:0;padding:0;gap:6px}
+#admTabs .seg-b{border:1px solid var(--line);height:36px;white-space:nowrap}
+#admTabs .seg-b[aria-pressed="true"]{border-color:var(--surface2)}
+/* Fotos recientes */
+.frbar{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin:0 0 12px}
+.frday{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;padding:12px 2px 0;font:600 14.5px var(--sans);color:var(--ink)}
+.frday:first-child{padding-top:0}
+.frday small{color:var(--mute);font:500 12.5px var(--sans)}
+.card.fr .info{display:flex;flex-direction:column}
+.fr-code{user-select:all;-webkit-user-select:all}
+.fr-when{display:block;margin:5px 0 10px;color:var(--mute);font-size:12px}
+.fr-dl{width:100%;margin-top:auto}
+.fr-dl.hecha{background:transparent;border:1px solid var(--line);color:var(--mute);font-weight:500}
 .sheet,.crop,.scan,.cam{border:0;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .side h2{font:600 19px/1.3 var(--sans);letter-spacing:0}
 .x,.nav{border:0;border-radius:var(--r-sm);background:rgba(0,0,0,.5)}
@@ -704,6 +719,11 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
       </span>
     </div>
     <div id="did"></div>
+    <div id="frView" hidden>
+      <div class="frbar"><div class="seg" id="frDias" role="group" aria-label="Desde cuándo"></div></div>
+      <div class="grid" id="frGrid"></div>
+      <button class="more" id="frMore" hidden>Ver más fotos</button>
+    </div>
     <div class="grid" id="grid"></div>
     <div id="sentinel" style="height:1px"></div>
     <button class="more" id="more" hidden>Mostrar más productos</button>
@@ -1022,7 +1042,7 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
     <video id="camV" playsinline muted autoplay></video>
     <div class="camMsg" id="camMsg" aria-live="polite"></div>
     <div class="camBar">
-      <button class="btn" id="camFlip">Girar</button>
+      <button class="btn" id="camFlip">Cambiar cámara</button>
       <button class="shutter" id="camShot" aria-label="Tomar foto"></button>
       <button class="btn" id="camClose">Listo</button>
     </div>
@@ -1187,8 +1207,8 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
 /* =====================================================================
    CONFIGURACIÓN: pega aquí la URL de tu Apps Script (termina en /exec)
    ===================================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbx3YIe5kaTSM_40ZOXQoldeeMzkEMJAOf1AMNZsCTScr0bc1MCnfpjCXRsBrG6W5ls/exec';
-const SERVER_MIN = 36;   // versión mínima de Code.gs que necesita esta web
+const API_URL = 'https://script.google.com/macros/s/AKfycbzfVhw-TWv9opDyYklpwG7Ez_wKjYYZxVvBgMk1_rFJTR0aUKd9WxowaXcptIutvCr3/exec';
+const SERVER_MIN = 39;   // versión mínima de Code.gs que necesita esta web
 /* Botón «atrás» del teléfono: cierra la ventana que está abierta en vez de salirse de la app. */
 const ATRAS = { pila: [], armado: false, saltar: 0 };
 (() => {
@@ -1261,6 +1281,8 @@ function toast(msg, ms = 2800) {
 let SES = null, REMEMBER = true;     // sesión: { suc, clave, rol }
 const sucInfo = id => SUCURSALES.find(s => s.id === id) || SUCURSALES[0];
 const isMaster = () => !!SES && SES.rol === 'maestra';
+// La clave maestra (OWNER) nunca se muestra: donde tiene que aparecer un nombre, dice «admin»
+const usrVis = u => { const x = String(u == null ? '' : u).trim(); return /^(owner|maestra)$/i.test(x) ? 'admin' : x; };
 const isVentas = () => !!SES && SES.rol === 'ventas';
 const isAdmin = () => !!SES && (SES.rol === 'maestra' || SES.rol === 'admin');
 var LOCQ = null;
@@ -1292,7 +1314,7 @@ async function rawPost(body, ms = 25000) {
   finally { clearTimeout(tm); }
   try { return await r.json(); } catch (e) { throw new NetErr('Respuesta no válida del servidor'); }
 }
-const ACC_LARGAS = new Set(['pedido_ubic', 'transfer_run', 'transfer_preview', 'transfer_lista', 'drive_sync', 'organizar_fotos', 'foto_importar', 'productos_importar', 'fotos_de', 'muestreo_guardar', 'pedido_guardar', 'stock_cargar', 'stock_get']);
+const ACC_LARGAS = new Set(['pedido_ubic', 'transfer_run', 'transfer_preview', 'transfer_lista', 'drive_sync', 'organizar_fotos', 'foto_importar', 'productos_importar', 'fotos_de', 'muestreo_guardar', 'pedido_guardar', 'stock_cargar', 'stock_get', 'upload']);
 async function apiAs(suc, action, payload = {}) {
   if (!SES) throw new Error('Sin sesión');
   const j = await rawPost({ ...payload, action, suc, usuario: SES.usuario || '', clave: SES.clave }, ACC_LARGAS.has(action) ? 120000 : 25000);
@@ -1384,6 +1406,7 @@ $('#stSend').addEventListener('click', flushOutbox);
 // Cambios que aún no se envían, para mostrarlos en el Registro
 function pendRows() {
   const out = [], me = SES.usuario || 'OWNER';
+  if (isMaster()) return out;   // lo de la clave maestra no aparece en el registro
   OUT.items.forEach(x => {
     const mk = (c, det, a) => { const it = CODEMAP_get(c); out.push({ t: new Date(x.ts).toISOString(), u: me, tipo: 'ubicacion', a, c, d: it ? it.d : c, det, pend: true }); };
     if (x.a === 'ubicacion_lote') (x.p.codigos || []).forEach(c => mk(c, x.p.ubicacion, 'agregada'));
@@ -1609,7 +1632,7 @@ function compute() {
   if (LOCQ) { LIST = LOCQ.items; return false; }
   const base = IDX.filter(it =>
     (!state.cat || it.cat === state.cat) &&
-    (state.foto === 'todos' || (state.foto === 'con' ? hasFoto(it) : !hasFoto(it))));
+    (state.foto === 'todos' || state.foto === 'rec' || (state.foto === 'con' ? hasFoto(it) : !hasFoto(it))));
   if (!QT.length) { LIST = base; $('#did').innerHTML = ''; return false; }
   let sc = [], partial = false;
   for (const it of base) { const s = scoreItem(it, QT, false); if (s > 0) sc.push([s, it]); }
@@ -1677,6 +1700,7 @@ function renderMore(reset) {
 
 let lastPartial = false;
 function paintCount() {
+  if (state.foto === 'rec') { frCuenta(frLista()); return; }
   const con = IDX.filter(hasFoto).length;
   $('#count').innerHTML = `<b>${LIST.length.toLocaleString('es')}</b> de ${IDX.length.toLocaleString('es')} productos · ${con.toLocaleString('es')} con foto` +
     (lastPartial ? ' · coincidencias parciales' : '');
@@ -1687,8 +1711,12 @@ function updateCard(it) {
 }
 function refresh() {
   const partial = compute();
-  lastPartial = partial; paintCount();
+  lastPartial = partial;
+  const rec = state.foto === 'rec';   // «Recientes»: se ven las fotos, no los productos
+  $('#frView').hidden = !rec; grid.hidden = rec;
   $('#clear').hidden = !state.q;
+  if (rec) { grid.innerHTML = ''; shown = 0; $('#more').hidden = true; $('#did').innerHTML = ''; frDraw(); frLoad(false); return; }
+  paintCount();
   renderMore(true);
   if (!IDX.length) {
     $('#did').innerHTML = '<div class="empty-state"><h2>Cargando el catálogo…</h2></div>';
@@ -1700,7 +1728,7 @@ function refresh() {
 }
 
 function buildFilters() {
-  const seg = [['todos', 'Todos'], ['con', 'Con foto'], ['sin', 'Sin foto']]
+  const seg = [['todos', 'Todos'], ['con', 'Con foto'], ['sin', 'Sin foto'], ['rec', 'Recientes']]
     .map(([v, l]) => `<button class="seg-b" data-f="foto" data-v="${v}" aria-pressed="${state.foto === v}">${l}</button>`).join('');
   const opts = '<option value="">Todas</option>' +
     CATS.map(c => `<option value="${c.key}"${state.cat === c.key ? ' selected' : ''}>${esc(c.label)} (${c.n})</option>`).join('');
@@ -1732,7 +1760,7 @@ $('#did').addEventListener('click', e => {
 });
 $('#more').addEventListener('click', () => renderMore(false));
 if ('IntersectionObserver' in window) {
-  new IntersectionObserver(en => { if (en[0].isIntersecting && shown < LIST.length) renderMore(false); }, { rootMargin: '600px' })
+  new IntersectionObserver(en => { if (en[0].isIntersecting && shown < LIST.length && state.foto !== 'rec') renderMore(false); }, { rootMargin: '600px' })
     .observe($('#sentinel'));
 }
 grid.addEventListener('click', e => {
@@ -1817,9 +1845,9 @@ function drawViewer() {
   $('#vShare').hidden = !f.length;
   $('#vEditor').hidden = !EDIT;
   $('#vDel').hidden = !f.length;
-  $('#vCount').textContent = `${f.length} de ${MAX_FOTOS} fotos · recomendado: de 1 a ${MAX_FOTOS}`;
-  $('#vAdd').hidden = f.length >= MAX_FOTOS;
-  $('#vCamBtn').hidden = f.length >= MAX_FOTOS;
+  $('#vCount').textContent = vCountTxt();
+  $('#vAdd').hidden = fotosCuenta(cur) >= MAX_FOTOS;
+  $('#vCamBtn').hidden = fotosCuenta(cur) >= MAX_FOTOS;
   $('#vCrop').hidden = !f.length;
   $('#vImp').hidden = !((isMaster() ? SUCURSALES.length > 1 : copiaDe().length) && f.length < MAX_FOTOS);
   $('#vLoc').innerHTML = (cur.ubs || []).length ? cur.ubs.slice().reverse().map((x, k) => `<span class="lc"><span class="bin${k ? ' old' : ''}" title="${k ? 'Ubicación anterior' : 'Última ubicación'}">${esc(x.u)}${qTag(x)}</span>${cpBtn(x.u, 'u|' + cur.c + '|' + x.u, 'sm')}</span>`).join(' ') : (EDIT ? '<span class="bin none">Sin ubicación</span>' : '');
@@ -1881,7 +1909,7 @@ async function subirFoto(b64, mime) {
   const r = await apiQ('upload', { codigo: it.c, data: b64, mime });
   if (!r.ok) throw new Error(r.error || 'Error');
   if (r.queued) return true;
-  (PHOTOS[it.c] = PHOTOS[it.c] || []).push(r.id);
+  (PHOTOS[it.c] = PHOTOS[it.c] || []).push(r.id); frNueva(it.c, r.id);
   curN = PHOTOS[it.c].length - 1; savePhotosCache(); drawViewer();
   return false;
 }
@@ -1901,7 +1929,7 @@ async function prepararFoto(file) {
 async function handleFiles(list) {
   let files = [...list];
   if (!files.length) return;
-  const left = MAX_FOTOS - fotosDe(cur).length;
+  const left = MAX_FOTOS - fotosCuenta(cur);
   if (left <= 0) { toast(`Máximo ${MAX_FOTOS} fotos por producto`); return; }
   if (files.length > left) { toast(`Solo caben ${left} más: máximo ${MAX_FOTOS} fotos por producto`, 4000); files = files.slice(0, left); }
   const prog = $('#vProg'); let okN = 0, qN = 0;
@@ -1919,21 +1947,81 @@ $('#vFile').addEventListener('change', e => { const f = [...e.target.files]; e.t
 $('#vCamFile').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; handleFiles(f); });
 
 /* ---------- Cámara dentro de la web ---------- */
-let camStream = null, camFacing = 'environment', camBusy = false;
+let camStream = null, camFacing = 'environment', camBusy = false, camDev = '';
+try { camDev = localStorage.getItem('bodega_fotocam') || ''; } catch (e) {}
 function stopCam() { if (camStream) { camStream.getTracks().forEach(tr => tr.stop()); camStream = null; } $('#camV').srcObject = null; }
-async function startCam() {
+async function startCam(deviceId) {
   stopCam();
-  try {
-    camStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: camFacing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-    $('#camV').srcObject = camStream;
-  } catch (e) {
+  const id = deviceId || camDev, tries = [];
+  if (id) tries.push({ video: { deviceId: { exact: id }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+  tries.push({ video: { facingMode: { ideal: camFacing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+  for (const c of tries) { try { camStream = await navigator.mediaDevices.getUserMedia(c); break; } catch (e) {} }
+  if (!camStream) {
     $('#camDlg').close();
     toast('No se pudo abrir la cámara. Permite el acceso a la cámara o elige la foto de la galería.', 5000);
+    return;
   }
+  $('#camV').srcObject = camStream;
 }
+// «Cambiar cámara»: pasa a la siguiente cámara del teléfono (trasera, gran angular, frontal…) y la recuerda para la próxima vez
+async function camSiguiente() {
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    if (devs.length < 2) throw 0;
+    const tr = camStream && camStream.getVideoTracks()[0], actual = tr && tr.getSettings ? tr.getSettings().deviceId : '';
+    const sig = devs[(devs.findIndex(d => d.deviceId === actual) + 1) % devs.length];
+    camDev = sig.deviceId; try { localStorage.setItem('bodega_fotocam', camDev); } catch (e) {}
+    await startCam(camDev);
+  } catch (e) { camFacing = camFacing === 'environment' ? 'user' : 'environment'; camDev = ''; try { localStorage.removeItem('bodega_fotocam'); } catch (e2) {} startCam(); }
+}
+/* Fotos de la cámara: se guardan en el teléfono y se suben por detrás, así puedes tomar la siguiente sin esperar.
+   Si no hay internet se quedan guardadas y se suben solas cuando vuelva la red. */
+const FSUB = { items: [], activo: false, key: '' };
+const fsubKey = () => 'bodega_fsub_' + (SES ? SES.suc + '_' + (SES.usuario || '') : '');
+const fsubPend = c => FSUB.items.filter(x => x.c === c).length;
+const fotosCuenta = it => fotosDe(it).length + fsubPend(it.c);
+async function fsubLoad() { const k = fsubKey(); const v = (await kvGet(k)) || []; if (k === fsubKey()) { FSUB.key = k; FSUB.items = v; } fsubRun(); }
+function fsubSave() { if (FSUB.key) kvSet(FSUB.key, FSUB.items); }
+function fsubAdd(c, b64, mime) {
+  if (FSUB.key !== fsubKey()) { FSUB.key = fsubKey(); }
+  FSUB.items.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), c, b64, mime, ts: Date.now() });
+  fsubSave(); fsubAviso(); fsubRun();
+}
+function fotoSubida(c, id) {
+  const arr = PHOTOS[c] = PHOTOS[c] || [];
+  if (!arr.includes(id)) arr.push(id);
+  savePhotosCache(); frNueva(c, id);
+  const it = CODEMAP_get(c); if (it) updateCard(it);
+  if (vw.open && cur && cur.c === c) { curN = arr.length - 1; drawViewer(); }
+}
+async function fsubRun() {
+  if (FSUB.activo || !SES || !FSUB.items.length || navigator.onLine === false) return;
+  FSUB.activo = true; const key = FSUB.key;
+  try {
+    while (FSUB.items.length && key === fsubKey()) {
+      const x = FSUB.items[0];
+      let r;
+      try { r = await apiPost('upload', { codigo: x.c, data: x.b64, mime: x.mime, ts: x.ts }); }
+      catch (e) { if (!(e instanceof NetErr)) toast('No se pudo subir: ' + e.message, 4500); break; }   // se intenta otra vez después
+      FSUB.items.shift(); fsubSave();
+      if (r && r.ok && r.id) fotoSubida(x.c, r.id);
+      else toast('No se pudo subir una foto: ' + ((r && r.error) || 'error'), 4500);
+      fsubAviso();
+    }
+  } finally { FSUB.activo = false; fsubAviso(); }
+}
+const vCountTxt = () => { const n = fotosDe(cur).length, p = fsubPend(cur.c); return `${n} de ${MAX_FOTOS} fotos` + (p ? ` · subiendo ${p}…` : ` · recomendado: de 1 a ${MAX_FOTOS}`); };
+function fsubAviso() {
+  if (!cur) return;
+  const p = fsubPend(cur.c), n = fotosDe(cur).length;
+  if ($('#camDlg').open) $('#camMsg').textContent = p ? (navigator.onLine === false ? `Foto ${n + p} de ${MAX_FOTOS} · sin internet: se sube sola cuando vuelva la red` : `Foto ${n + p} de ${MAX_FOTOS} · subiendo…`) : (n ? `Foto ${n} de ${MAX_FOTOS} guardada` : '');
+  if (vw.open) { $('#vCount').textContent = vCountTxt(); const lleno = n + p >= MAX_FOTOS; $('#vAdd').hidden = lleno; $('#vCamBtn').hidden = lleno; }
+}
+window.addEventListener('online', () => fsubRun());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fsubRun(); });
+setInterval(() => { if (FSUB.items.length) fsubRun(); }, 20000);
 function openCam() {
-  if (fotosDe(cur).length >= MAX_FOTOS) { toast(`Máximo ${MAX_FOTOS} fotos por producto`); return; }
+  if (fotosCuenta(cur) >= MAX_FOTOS) { toast(`Máximo ${MAX_FOTOS} fotos por producto`); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('#vCamFile').click(); return; } // plan B: cámara del teléfono
   $('#camMsg').textContent = ''; $('#camDlg').showModal(); startCam();
 }
@@ -1956,17 +2044,14 @@ async function camShot() {
       const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
       b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); });
     }
-    $('#camMsg').textContent = 'Guardando foto…';
-    await subirFoto(b64, 'image/jpeg');
-    const n = fotosDe(cur).length;
-    $('#camMsg').textContent = `Foto ${n} de ${MAX_FOTOS} guardada`;
-    if (n >= MAX_FOTOS) $('#camDlg').close();
-  } catch (err) { $('#camMsg').textContent = ''; toast('No se pudo subir: ' + err.message, 4500); }
+    fsubAdd(cur.c, b64, 'image/jpeg');   // se sube por detrás: ya puedes tomar la siguiente
+    if (fotosCuenta(cur) >= MAX_FOTOS) $('#camDlg').close();
+  } catch (err) { $('#camMsg').textContent = ''; toast('No se pudo guardar la foto: ' + err.message, 4500); }
   camBusy = false; $('#camShot').disabled = false;
 }
 $('#vCamBtn').addEventListener('click', openCam);
 $('#camShot').addEventListener('click', camShot);
-$('#camFlip').addEventListener('click', () => { camFacing = camFacing === 'environment' ? 'user' : 'environment'; startCam(); });
+$('#camFlip').addEventListener('click', camSiguiente);
 $('#camClose').addEventListener('click', () => $('#camDlg').close());
 $('#camDlg').addEventListener('close', stopCam);
 
@@ -1990,7 +2075,7 @@ function setLocs(it, arr) {
   if ($('#locDlg').open && locItem && locItem.c === it.c) drawLocList();
   if (state.q) refresh();
 }
-function logLocal(it, u, a) { if (RECENT) RECENT.unshift({ t: new Date().toISOString(), u: SES.usuario || 'OWNER', tipo: 'ubicacion', a, c: it.c, d: it.d, det: u }); }
+function logLocal(it, u, a) { if (RECENT && !isMaster()) RECENT.unshift({ t: new Date().toISOString(), u: SES.usuario || 'OWNER', tipo: 'ubicacion', a, c: it.c, d: it.d, det: u }); }
 const QMSG = 'Sin internet: se guardó en el teléfono y se envía solo cuando vuelva la red';
 const qOf = x => (x && x.q != null) ? x.q : null;
 const qTag = x => qOf(x) !== null ? `<span class="qn" title="Cantidad en PCS">${qOf(x)} PCS</span>` : '';
@@ -2154,10 +2239,11 @@ $('#cpClear').addEventListener('click', () => { if (!COPIED.size || !confirm('¿
 const REC = { user: '__yo', tipo: 'ubicacion', q: '', users: new Set(), usersLoaded: false, loading: false };
 function recFilterUser() { return REC.user === '__yo' ? (SES.usuario || '') : REC.user; }
 function drawRecTools() {
-  const me = SES.usuario || 'OWNER';
-  const us = [...new Set([...REC.users, me])].sort();
-  $('#recUser').innerHTML = `<option value="__yo">Mis registros</option><option value="">Todos los usuarios</option>` +
-    us.filter(u => u !== me).map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
+  const me = SES.usuario || 'OWNER', mae = isMaster();
+  if (mae && REC.user === '__yo') REC.user = '';
+  const us = [...new Set([...REC.users, me].map(usrVis))].filter(u => u && u !== 'OWNER').sort();
+  $('#recUser').innerHTML = (mae ? '' : `<option value="__yo">Mis registros</option>`) + `<option value="">Todos los usuarios</option>` +
+    us.filter(u => mae || u !== me).map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
   $('#recUser').value = REC.user; $('#recUser').hidden = !isAdmin();
   $('#recTipo').querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === REC.tipo)));
 }
@@ -2171,7 +2257,7 @@ async function loadRecent(force) {
     if (!REC.usersLoaded) {
       REC.usersLoaded = true;
       try {
-        if (isAdmin()) { const u = await apiGet({ action: 'usuarios_lista' }); if (u.ok) (u.usuarios || []).forEach(x => REC.users.add(x.usuario)); REC.users.add('OWNER'); REC.users.add('admin'); }
+        if (isAdmin()) { const u = await apiGet({ action: 'usuarios_lista' }); if (u.ok) (u.usuarios || []).forEach(x => REC.users.add(x.usuario)); REC.users.add('admin'); }
       } catch (e) { REC.usersLoaded = false; }
       drawRecTools();
     }
@@ -2245,7 +2331,7 @@ function renderRecent(failed) {
       <span class="l-when"><span class="l-date">${fFecha(d)}</span></span><span class="l-time">${esc(fHora(d))}</span>
       <button class="l-prod" data-k="${k}"><b>${esc(r.d || r.c || '')}</b><small>${esc(r.c || '')}</small></button>
       <span class="l-chg">${chg}${r.pend ? '<span class="tag warn">Sin enviar</span>' : ''}</span>
-      <span class="uchip" title="Quién lo hizo">${esc(r.u)}</span>
+      <span class="uchip" title="Quién lo hizo">${esc(usrVis(r.u))}</span>
       ${esUb && dloc ? `${cpBtn(dloc, 'r|' + r.t + '|' + r.c + '|' + dloc, 'copy')}` : '<span></span>'}
     </div>`;
   });
@@ -2391,7 +2477,7 @@ async function recortarActual() {
     prog.textContent = 'Guardando el recorte…';
     const j = await apiPost('foto_reemplazar', { codigo: cur.c, id, data: r.b64, mime: r.mime });
     if (!j.ok) throw new Error(j.error || 'Error');
-    PHOTOS[cur.c][curN] = j.id; BLOBS.delete(id); savePhotosCache(); drawViewer();
+    PHOTOS[cur.c][curN] = j.id; BLOBS.delete(id); savePhotosCache(); frQuitar(id); frNueva(cur.c, j.id); drawViewer();
     prog.textContent = 'Listo: foto recortada.';
   } catch (e) { prog.textContent = ''; toast('No se pudo recortar: ' + e.message, 4500); }
 }
@@ -2406,10 +2492,139 @@ $('#vDel').addEventListener('click', async () => {
     if (!r.ok) throw new Error(r.error || 'Error');
     PHOTOS[cur.c] = f.filter(x => x !== id);
     if (!PHOTOS[cur.c].length) delete PHOTOS[cur.c];
-    BLOBS.delete(id); savePhotosCache(); drawViewer();
+    BLOBS.delete(id); savePhotosCache(); frQuitar(id); drawViewer();
     $('#vProg').textContent = 'Foto quitada.';
   } catch (err) { $('#vProg').textContent = ''; toast('No se pudo quitar: ' + err.message, 4500); }
 });
+
+/* ----------------------------------------------------------------------
+   Fotos recientes (Catálogo → Recientes): las últimas fotos tomadas en esta sucursal,
+   para bajarlas y ponerlas en el sistema de la empresa. El archivo lleva el código del producto.
+---------------------------------------------------------------------- */
+const FR = { fotos: null, suc: '', t: 0, cargando: false, err: '', dias: 7, lim: 60, firma: '' };
+// Fotos ya descargadas en este teléfono (para saber cuáles ya se pasaron al sistema)
+const frDlKey = () => 'bodega_frdl_' + (SES ? SES.suc : '');
+let FRDL = null, FRDL_SUC = '';
+function frDl() {
+  const k = frDlKey();
+  if (!FRDL || FRDL_SUC !== k) { FRDL_SUC = k; try { FRDL = new Set(JSON.parse(localStorage.getItem(k) || '[]')); } catch (e) { FRDL = new Set(); } }
+  return FRDL;
+}
+function frDlMarcar(ids) {
+  const S = frDl(); ids.forEach(id => { S.delete(id); S.add(id); });
+  try { localStorage.setItem(frDlKey(), JSON.stringify([...S].slice(-3000))); } catch (e) {}
+}
+const frEs = () => state.foto === 'rec';
+async function frLoad(forzar) {
+  if (!SES || FR.cargando) return;
+  if (FR.suc !== SES.suc) { FR.fotos = null; FR.suc = SES.suc; FR.err = ''; FR.t = 0; }
+  if (!forzar && FR.fotos && Date.now() - FR.t < 50000) return;
+  const suc = SES.suc; FR.cargando = true;
+  try {
+    const j = await apiGet({ action: 'fotos_recientes', dias: 30 });
+    if (!SES || SES.suc !== suc) return;
+    if (!j.ok) throw new Error(j.error || 'Error');
+    FR.fotos = j.fotos || []; FR.t = Date.now(); FR.err = '';
+  } catch (e) { if (SES && SES.suc === suc) FR.err = e instanceof NetErr ? 'Sin internet' : e.message; }
+  finally { FR.cargando = false; }
+  if (frEs() && SES && SES.suc === suc) frDraw();
+}
+function frNueva(c, id) {   // foto subida desde este teléfono: aparece de una vez
+  if (!SES || !FR.fotos || FR.suc !== SES.suc || FR.fotos.some(x => x.id === id)) return;
+  FR.fotos.unshift({ c, id, t: Date.now(), u: SES.usuario || 'OWNER' });
+  if (frEs()) frDraw();
+}
+function frQuitar(id) { if (!FR.fotos) return; FR.fotos = FR.fotos.filter(x => x.id !== id); if (frEs()) frDraw(); }
+const frDiaKey = t => { const d = new Date(t); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
+function frDiaTxt(t) {
+  const d = new Date(t), h = new Date(); h.setHours(0, 0, 0, 0);
+  if (t >= h.getTime()) return 'Hoy';
+  if (t >= h.getTime() - 86400000) return 'Ayer';
+  const n = DIAS[d.getDay()];
+  return n[0].toUpperCase() + n.slice(1) + ' ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+}
+// Fotos que se ven: las del periodo elegido y, si hay búsqueda o «Pieza», solo las de esos productos
+function frLista() {
+  if (!FR.fotos) return [];
+  const h = new Date(); h.setHours(0, 0, 0, 0);
+  const desde = h.getTime() - (FR.dias - 1) * 86400000;
+  const okC = (state.q || state.cat) ? new Set(LIST.map(it => it.c)) : null;
+  return FR.fotos.filter(x => x.t >= desde && (!okC || okC.has(x.c)));
+}
+function frCuenta(L) {
+  if (!FR.fotos) { $('#count').textContent = FR.err ? FR.err : 'Cargando fotos recientes…'; return; }
+  $('#count').innerHTML = `<b>${L.length.toLocaleString('es')}</b> ${L.length === 1 ? 'foto' : 'fotos'} ${FR.dias === 1 ? 'de hoy' : `de los últimos ${FR.dias} días`}` + (FR.err ? ` · ${esc(FR.err)}` : '');
+}
+function frCard(x, dl) {
+  const it = CODEMAP_get(x.c), nom = it ? it.d : x.c, quien = x.u === 'drive' ? 'desde Drive' : usrVis(x.u);
+  const hecha = dl.has(x.id);
+  return `<article class="card fr" data-id="${esc(x.id)}" data-c="${esc(x.c)}">
+    <div class="phwrap">
+      <button class="ph" data-fr="open" aria-label="Ver: ${esc(nom)}"><img class="ph-img" loading="lazy" decoding="async" src="${thumb(x.id, 640)}" alt=""></button>
+      <button class="share" data-fr="sh" aria-label="Compartir foto y descripción" title="Compartir">${ICON_SHARE}</button>
+    </div>
+    <div class="info"><h3>${esc(nom)}</h3><div class="idline"><span class="code fr-code">${esc(x.c)}</span></div>
+      <span class="fr-when">${esc(hora12(new Date(x.t)))}${quien ? ' · ' + esc(quien) : ''}</span>
+      <button class="mb fr-dl${hecha ? ' hecha' : ''}" data-fr="dl">${hecha ? 'Descargada' : 'Descargar'}</button>
+    </div>
+  </article>`;
+}
+function frDraw() {
+  $('#frDias').innerHTML = [[1, 'Hoy'], [7, '7 días'], [30, '30 días']]
+    .map(([v, l]) => `<button class="seg-b" data-d="${v}" aria-pressed="${FR.dias === v}">${l}</button>`).join('');
+  const box = $('#frGrid'), L = frLista();
+  frCuenta(L);
+  if (!FR.fotos) {
+    box.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><h2>${FR.err ? esc(FR.err) : 'Cargando fotos recientes…'}</h2></div>`;
+    $('#frMore').hidden = true; FR.firma = ''; return;
+  }
+  if (!L.length) {
+    box.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><h2>${state.q || state.cat ? 'Esos productos no tienen fotos recientes' : FR.dias === 1 ? 'Hoy no se han tomado fotos' : 'No hay fotos en esos días'}</h2></div>`;
+    $('#frMore').hidden = true; FR.firma = ''; return;
+  }
+  // Si nada cambió (la actualización de cada minuto), no se vuelve a dibujar: así no parpadean las fotos
+  const dl = frDl(), vis = L.slice(0, FR.lim);
+  const firma = new Date().toDateString() + '|' + L.length + '|' + vis.map(x => x.id + (dl.has(x.id) ? '+' : '') + (CODEMAP_get(x.c) || {}).d).join(',');
+  if (firma === FR.firma && box.querySelector('.card')) { $('#frMore').hidden = L.length <= FR.lim; return; }
+  const cuenta = {}; L.forEach(x => { const k = frDiaKey(x.t); cuenta[k] = (cuenta[k] || 0) + 1; });
+  let html = '', dia = '';
+  vis.forEach(x => {
+    const k = frDiaKey(x.t);
+    if (k !== dia) { dia = k; html += `<div class="frday">${esc(frDiaTxt(x.t))}<small>${cuenta[k]} ${cuenta[k] === 1 ? 'foto' : 'fotos'}</small></div>`; }
+    html += frCard(x, dl);
+  });
+  box.innerHTML = html; FR.firma = firma;
+  $('#frMore').hidden = L.length <= FR.lim;
+}
+// Nombre del archivo: el código del producto (y el número de foto si tiene varias)
+function frNombre(c, id, tipo) {
+  const f = PHOTOS[c] || [], k = f.indexOf(id), base = String(c).trim().replace(/[\\/:*?"<>|\s]+/g, '_') || 'foto';
+  const ext = /png/.test(tipo || '') ? 'png' : /webp/.test(tipo || '') ? 'webp' : 'jpg';
+  return base + (f.length > 1 && k >= 0 ? '_' + (k + 1) : '') + '.' + ext;
+}
+async function frBajarUna(b, id, c) {
+  if (b.disabled) return;
+  const t0 = b.textContent; b.disabled = true; b.textContent = 'Descargando…';
+  try {
+    const blob = await getFullBlob(id); bajar(blob, frNombre(c, id, blob.type));
+    frDlMarcar([id]); b.classList.add('hecha'); b.textContent = 'Descargada';
+  } catch (e) { b.textContent = t0; toast('No se pudo descargar la foto', 3500); }
+  finally { b.disabled = false; }
+}
+$('#frDias').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; FR.dias = +b.dataset.d; FR.lim = 60; frDraw(); });
+$('#frMore').addEventListener('click', () => { FR.lim += 60; frDraw(); });
+$('#frGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-fr]'); if (!b) return;
+  const card = b.closest('.card'), id = card.dataset.id, c = card.dataset.c, it = CODEMAP_get(c);
+  if (b.dataset.fr === 'dl') frBajarUna(b, id, c);
+  else if (b.dataset.fr === 'sh') shareItem(it || { c, d: c }, id);
+  else if (b.dataset.fr === 'open') {
+    if (!it) { toast('Ese producto ya no está en el catálogo'); return; }
+    openViewer(it); const k = fotosDe(it).indexOf(id); if (k > 0) { curN = k; drawViewer(); }
+  }
+});
+// Adelanta la descarga de la foto para que compartir sea instantáneo
+$('#frGrid').addEventListener('pointerdown', e => { const b = e.target.closest('[data-fr="sh"]'); if (b) getPhotoBlob(b.closest('.card').dataset.id).catch(() => {}); });
 
 /* ----------------------------------------------------------------------
    Modo editor
@@ -3100,7 +3315,7 @@ function enterApp() {
   state.q = ''; $('#q').value = ''; state.foto = 'todos'; state.cat = ''; buildFilters();
   EDIT = false; $('#editBtn').setAttribute('aria-pressed', 'false'); $('#editBtn').textContent = 'Modo editor';
   $('#notice').innerHTML = '';
-  applyLocsAll(); setView('cat'); refresh(); loadUbiSettings(); renderUbi(); outLoad().then(() => flushOutbox()).then(() => mueResend(false)); sync();
+  applyLocsAll(); setView('cat'); refresh(); loadUbiSettings(); renderUbi(); outLoad().then(() => flushOutbox()).then(() => mueResend(false)); fsubLoad(); sync();
 }
 function logout() { clearSes(); EDIT = false; showLogin(''); }
 $('#sessBtn').addEventListener('click', () => {
@@ -3190,7 +3405,7 @@ async function mueLoadRemote() {
       // lo que ya se borró en otro dispositivo se quita de este teléfono (si no tiene cambios sin enviar)
       if (MUE.remote.length < 300) { const ids = new Set(MUE.remote.map(x => x.id)); let q = false; Object.keys(LMUE).forEach(id => { if (!LMUE[id].dirty && !ids.has(id) && !(MUE.cur && MUE.cur.id === id) && !OUT.items.some(o => o.p && o.p.id === id)) { delete LMUE[id]; q = true; } }); if (q) mueSaveLocal(); }
     }
-    if (isAdmin() && !MUE.users.length) { const u = await apiGet({ action: 'usuarios_lista' }); if (u.ok) MUE.users = ['OWNER', 'admin'].concat((u.usuarios || []).map(x => x.usuario)); }
+    if (isAdmin() && !MUE.users.length) { const u = await apiGet({ action: 'usuarios_lista' }); if (u.ok) MUE.users = ['admin'].concat((u.usuarios || []).map(x => x.usuario)); }
   } catch (e) {}
   MUE.loadedOnce = true; drawMueList();
   MUE.remote.forEach(h => { const m = LMUE[h.id]; if (m && !m.dirty && !MUE_INFL[h.id] && !(MUE.cur && MUE.cur.id === h.id) && (h.total !== m.items.length || h.revisados !== m.items.filter(x => x.e !== 'pend').length || h.estado !== m.estado)) muePull(h.id); });
@@ -3206,7 +3421,7 @@ function mueRowsAll() {
   const have = new Set(mine.map(x => x.id));
   const rem = MUE.remote.concat(MUE.hist).filter(h => { if (have.has(h.id)) return false; have.add(h.id); return true; }).map(h => ({ id: h.id, nombre: h.nombre, usuario: h.usuario, estado: h.estado, mod: Date.parse(h.mod) || 0, total: h.total, rev: h.revisados, fa: h.faltantes, pe: h.total - h.revisados, dirty: false }));
   let all = mine.concat(rem);
-  if (isAdmin()) { if (MUE.user) all = all.filter(x => x.usuario === MUE.user); }
+  if (isAdmin()) { if (MUE.user) { const f = usrVis(MUE.user); all = all.filter(x => usrVis(x.usuario) === f); } }
   else all = all.filter(x => x.usuario === SES.usuario);
   return all.sort((a, b) => b.mod - a.mod);
 }
@@ -3236,7 +3451,8 @@ function drawMueList() {
   if (!SES || $('#mueListBox').hidden) return;
   const sel = $('#mueUser'); sel.hidden = !isAdmin();
   if (isAdmin()) {
-    const us = [...new Set(['OWNER'].concat(MUE.users, Object.values(LMUE).map(m => m.usuario), MUE.remote.map(x => x.usuario)))].filter(Boolean);
+    const us = [...new Set(['admin'].concat(MUE.users, Object.values(LMUE).map(m => m.usuario), MUE.remote.map(x => x.usuario)).map(usrVis))].filter(Boolean);
+    if (MUE.user && usrVis(MUE.user) !== MUE.user) MUE.user = usrVis(MUE.user);
     sel.innerHTML = '<option value="">Todos los auxiliares</option>' + us.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
     sel.value = MUE.user;
   }
@@ -3247,7 +3463,7 @@ function drawMueList() {
     const puedeBorrar = r.estado !== 'cerrado' || isAdmin();
     return `<div class="mrow" data-id="${esc(r.id)}" tabindex="0" role="button">
       <div class="mmain"><b>${esc(r.nombre)}</b>
-        <small>${r.estado === 'cerrado' ? 'Cerrado: ' : ''}${esc(mueFecha(r.mod))} · ${esc(r.usuario)}${r.dirty ? ' · sin enviar' : ''}</small>
+        <small>${r.estado === 'cerrado' ? 'Cerrado: ' : ''}${esc(mueFecha(r.mod))} · ${esc(usrVis(r.usuario))}${r.dirty ? ' · sin enviar' : ''}</small>
         <div class="pbar"><i style="width:${pct}%"></i></div>
         <small>${r.rev} de ${r.total} contados (${pct}%) · ${r.pe} pendientes</small></div>
       <span class="tag ${r.estado === 'cerrado' ? 'good' : 'warn'}">${r.estado === 'cerrado' ? 'Cerrado' : 'Abierto'}</span>
@@ -3294,7 +3510,7 @@ $('#mueBack').addEventListener('click', () => { showMueList(); drawMueList(); })
 
 function drawMueSub() {
   const m = MUE.cur; if (!m) return;
-  $('#mueSub').textContent = `${m.items.length} productos · ${m.usuario}${m.estado === 'cerrado' ? ' · Cerrado' : ''}${m.dirty ? ' · sin enviar' : ' · guardado'}`;
+  $('#mueSub').textContent = `${m.items.length} productos · ${usrVis(m.usuario)}${m.estado === 'cerrado' ? ' · Cerrado' : ''}${m.dirty ? ' · sin enviar' : ' · guardado'}`;
 }
 /* ---------- Existencias del sistema (Excel de la empresa) ---------- */
 const STK = { t: 0, u: '', n: 0, nombre: '', m: new Map(), busy: false };
@@ -3457,7 +3673,7 @@ function mueDoc(m) {
   return {
     rows, st, ult, pzSis, pzCont, difs, cuadran, f,
     title: m.nombre,
-    l1: `${sucInfo(SES.suc).nombre} · Auxiliar: ${m.usuario} · Inicio: ${mueFecha(m.inicio)} · ${m.estado === 'cerrado' ? 'Cerrado' : 'Abierto'}`,
+    l1: `${sucInfo(SES.suc).nombre} · Auxiliar: ${usrVis(m.usuario)} · Inicio: ${mueFecha(m.inicio)} · ${m.estado === 'cerrado' ? 'Cerrado' : 'Abierto'}`,
     l2: ult ? `Cantidad del sistema: ${stkCuando(ult)}` : 'Sin existencias del sistema en este muestreo',
     l3: `Contados ${st.ok} de ${st.total} · ${st.pe} pendientes · ${pzCont} PCS contadas` + (ult ? ` · ${difs} con diferencia · ${cuadran} cuadran` : ''),
     nombreArchivo: 'Muestreo - ' + m.nombre.replace(/[\\/:*?"<>|]+/g, ' ').trim() + ' - ' + f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0')
@@ -3636,7 +3852,7 @@ function stkParse(XL, buf) {
   return { rows: [...mp.values()], rep, sinCant, colCant: String(T[h][cq]).trim() };
 }
 function drawStkInfo() {
-  $('#stkInfo').innerHTML = STK.t ? `Actualizadas: <b>${esc(stkCuando(STK.t))}</b> · ${STK.n || STK.m.size} productos${STK.u ? ' · por ' + esc(STK.u) : ''}${STK.nombre ? ' · ' + esc(STK.nombre) : ''}` : 'Todavía no hay existencias cargadas en esta sucursal.';
+  $('#stkInfo').innerHTML = STK.t ? `Actualizadas: <b>${esc(stkCuando(STK.t))}</b> · ${STK.n || STK.m.size} productos${STK.u ? ' · por ' + esc(usrVis(STK.u)) : ''}${STK.nombre ? ' · ' + esc(STK.nombre) : ''}` : 'Todavía no hay existencias cargadas en esta sucursal.';
 }
 $('#stkBtn').addEventListener('click', () => {
   SK.rows = []; SK.busy = false; $('#stkFile').value = ''; $('#stkMsg').textContent = ''; $('#stkPrev').innerHTML = ''; $('#stkGo').hidden = true; $('#stkGo').disabled = false;
@@ -4121,7 +4337,7 @@ $('#pcGo').addEventListener('click', async () => {
       const { b64, mime } = await compress(f.file);
       const r = await apiQ('upload', { codigo: f.it.c, data: b64, mime });
       if (!r.ok) throw new Error(r.error || 'Error');
-      if (r.queued) cola++; else { (PHOTOS[f.it.c] = PHOTOS[f.it.c] || []).push(r.id); ok++; }
+      if (r.queued) cola++; else { (PHOTOS[f.it.c] = PHOTOS[f.it.c] || []).push(r.id); frNueva(f.it.c, r.id); ok++; }
     } catch (err) { fallos.push(f.file.name + ': ' + (err.message || 'error')); }
   }
   savePhotosCache(); try { refresh(); } catch (e) {}
@@ -4392,7 +4608,7 @@ function pedCheckNuevos(items) {
 function pedCard(p, enviado) {
   const pct = p.total ? Math.round(p.hechos * 100 / p.total) : 0, d = new Date(p.fecha);
   const etq = enviado ? `<span class="sbadge">Enviado a ${esc(sucInfo(p.suc).nombre)}</span>` : (p.origen && p.origen !== SES.suc ? `<span class="sbadge">De ${esc(sucInfo(p.origen).nombre)}</span>` : '');
-  return `<button class="pcard" data-pid="${esc(p.id)}"${enviado ? ` data-psuc="${esc(p.suc)}"` : ''}><div><b>${esc(p.titulo)}</b>${p.estado === 'cerrado' ? ' <span class="tag">Cerrado</span>' : ''}${etq}<small>${!isNaN(d) ? fFecha(d) + ' · ' + fHora(d) + ' · ' : ''}${esc(p.creador)}${isAdmin() ? ' · Para: ' + esc(pedDestTxt(p.dest)) : ''}</small></div><div class="pprog"><div class="pbar"><i style="width:${pct}%"></i></div><small>${p.hechos} de ${p.total} hechos</small></div></button>`;
+  return `<button class="pcard" data-pid="${esc(p.id)}"${enviado ? ` data-psuc="${esc(p.suc)}"` : ''}><div><b>${esc(p.titulo)}</b>${p.estado === 'cerrado' ? ' <span class="tag">Cerrado</span>' : ''}${etq}<small>${!isNaN(d) ? fFecha(d) + ' · ' + fHora(d) + ' · ' : ''}${esc(usrVis(p.creador))}${isAdmin() ? ' · Para: ' + esc(pedDestTxt(p.dest)) : ''}</small></div><div class="pprog"><div class="pbar"><i style="width:${pct}%"></i></div><small>${p.hechos} de ${p.total} hechos</small></div></button>`;
 }
 function drawPedList() {
   const adm = isAdmin(), ens = enviarA().length;
@@ -4722,7 +4938,7 @@ function drawPedDet() {
     const it = CODEMAP_get(x.c), L = pedUbs(p, x), ult = L.length ? L[L.length - 1].u : '', bins = L.length ? L.slice().reverse().slice(0, 2).map((b, k) => `<span class="lc"><span class="bin${k ? ' old' : ''}">${esc(b.u)}${qTag(b)}</span>${cpBtn(b.u, k ? 'pd|' + p.id + '|' + x.c + '|' + b.u : 'pd|' + p.id + '|' + x.c, 'pcp')}</span>`).join('') : '<span class="bin none">Sin ubicación</span>';
     const chk = adm ? `<input type="checkbox" data-sel="${esc(x.c)}" ${x.sel ? 'checked' : ''} aria-label="Marcar ${esc(x.d)}">` : `<input type="checkbox" data-hecho="${esc(x.c)}" ${x.h ? 'checked' : ''} aria-label="Hecho: ${esc(x.d)}">`;
     const qty = adm ? `<input class="qin" type="number" inputmode="numeric" min="0" max="999999" data-pq="${esc(x.c)}" value="${x.q != null ? x.q : ''}" placeholder="Cant." aria-label="Cantidad pedida">` : (x.q != null ? `<span class="pqty">${x.q} PCS</span>` : '');
-    return `<div class="pit${x.col ? ' c-' + x.col : ''}${x.h ? ' hecho' : ''}"><label class="pchk">${chk}</label><div class="pmain"><b>${esc(pedNombre(p, x))}</b><small>${esc(x.c)}${x.col ? ` · <em>${esc(PCOL[x.col])}</em>` : ''}${x.h ? ` · hecho${x.hp ? ' por ' + esc(x.hp) : ''}` : ''}</small><div class="bins">${bins}</div></div>${qty}</div>`;
+    return `<div class="pit${x.col ? ' c-' + x.col : ''}${x.h ? ' hecho' : ''}"><label class="pchk">${chk}</label><div class="pmain"><b>${esc(pedNombre(p, x))}</b><small>${esc(x.c)}${x.col ? ` · <em>${esc(PCOL[x.col])}</em>` : ''}${x.h ? ` · hecho${x.hp ? ' por ' + esc(usrVis(x.hp)) : ''}` : ''}</small><div class="bins">${bins}</div></div>${qty}</div>`;
   }).join('') + '</div>' : '<div class="empty-state"><h2>Pedido vacío</h2></div>';
   $('#pedSave').hidden = !adm; $('#pedSave').textContent = p.isNew ? 'Enviar pedido' : 'Guardar cambios';
   $('#pedClose').hidden = !adm || p.isNew; $('#pedClose').textContent = p.estado === 'cerrado' ? 'Reabrir pedido' : 'Cerrar pedido';
