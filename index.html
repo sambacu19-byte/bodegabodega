@@ -1207,8 +1207,8 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
 /* =====================================================================
    CONFIGURACIÓN: pega aquí la URL de tu Apps Script (termina en /exec)
    ===================================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbzfVhw-TWv9opDyYklpwG7Ez_wKjYYZxVvBgMk1_rFJTR0aUKd9WxowaXcptIutvCr3/exec';
-const SERVER_MIN = 39;   // versión mínima de Code.gs que necesita esta web
+const API_URL = 'https://script.google.com/macros/s/AKfycbyL_YCL_QwAYEA-S_DqAC9F0SVoJsmEaJDEA3gHSHqUs-x4Xl56h_e77o8mUcAE9pYq/exec';
+const SERVER_MIN = 40;   // versión mínima de Code.gs que necesita esta web
 /* Botón «atrás» del teléfono: cierra la ventana que está abierta en vez de salirse de la app. */
 const ATRAS = { pila: [], armado: false, saltar: 0 };
 (() => {
@@ -1375,10 +1375,11 @@ async function flushOutbox() {
       let j;
       try { j = await apiPost(it.a, { ...it.p, ts: it.ts }); }
       catch (e) { if (e instanceof NetErr) break; throw e; }
-      OUT.items.shift(); outSave();
+      // se quita ESE cambio (mientras se enviaba pudo entrar otro a la cola y moverse el orden)
+      const k = OUT.items.indexOf(it); if (k >= 0) OUT.items.splice(k, 1); outSave();
       if (j && j.ok) {
         sent++;
-        if (it.a === 'muestreo_guardar') { const m = LMUE[it.p.id]; if (j.borrado) { delete LMUE[it.p.id]; if (MUE.cur && MUE.cur.id === it.p.id) showMueList(); mueSaveLocal(); } else if (m && m.mod === it.p._mod) { m.dirty = false; mueSaveLocal(); } }
+        if (it.a === 'muestreo_guardar') { const m = LMUE[it.p.id]; if (j.borrado) { delete LMUE[it.p.id]; if (MUE.cur && MUE.cur.id === it.p.id) showMueList(); mueSaveLocal(); } else if (m) { const ch = j.items && mueJuntar(m, j); if (m.mod === it.p._mod) m.dirty = false; if (ch || !m.dirty) mueSaveLocal(); if (ch && MUE.cur === m) drawMueDet(); } }
       } else bad++;
     }
   } catch (e) { /* sesión vencida u otro error: se reintenta después */ }
@@ -3333,7 +3334,9 @@ $('#sucOut').addEventListener('click', () => { $('#sucDlg').close(); logout(); }
 $('#sucNo').addEventListener('click', () => $('#sucDlg').close());
 
 /* ---------- Muestreos (contar una categoría y guardar el avance) ---------- */
-const LMUE = {};   // id -> { id, nombre, usuario, inicio, estado, items: [{c, e: 'pend'|'ok'|'falta', u, t}], mod, dirty }
+const LMUE = {};   // id -> { id, nombre, usuario, inicio, estado, ke, items: [{c, e: 'pend'|'ok'|'falta', u, t, q, s, sf, k}], mod, dirty }
+// k: cuándo cambió ese producto en este teléfono (contado, desmarcado, cantidad) · ke: cuándo se cerró o se abrió.
+// Con eso la nube junta lo de varios teléfonos y una copia vieja nunca hace retroceder el conteo.
 const MUE = { cur: null, filt: 'pend', show: 60, user: '', remote: [], users: [], loadedOnce: false, tab: 'abiertos', q: '', mes: '', hist: [], histLoaded: false };
 const mueKey = () => 'bodega_mue_' + SES.suc + '_' + (SES.usuario || 'OWNER');
 function mueLoadLocal() {
@@ -3361,16 +3364,39 @@ async function mueSend(m) {
   const mod = m.mod;
   if (MUE_INFL[m.id] !== undefined) return;      // ya hay un envío en camino; al terminar se manda lo más nuevo
   MUE_INFL[m.id] = mod;
-  const payload = { id: m.id, nombre: m.nombre, estado: m.estado, items: m.items.map(x => ({ c: x.c, e: x.e, u: x.u || '', t: x.t || 0, q: x.e === 'ok' && x.q != null ? x.q : null, s: x.s == null ? null : x.s, sf: x.sf || 0 })), sf: m.sf || 0, _mod: mod };
+  const payload = { id: m.id, nombre: m.nombre, estado: m.estado, ke: m.ke || 0, items: m.items.map(x => ({ c: x.c, e: x.e, u: x.u || '', t: x.t || 0, q: x.e === 'ok' && x.q != null ? x.q : null, s: x.s == null ? null : x.s, sf: x.sf || 0, k: x.k || x.t || 0 })), sf: m.sf || 0, _mod: mod };
   try {
     const r = await apiQ('muestreo_guardar', payload);
     if (!r.ok) throw new Error(r.error || 'Error');
     if (r.borrado) { delete LMUE[m.id]; mueSaveLocal(); if (MUE.cur === m) showMueList(); toast('Este muestreo fue borrado en otro dispositivo', 4200); drawMueList(); return; }
+    if (r.items && mueJuntar(m, r)) { mueSaveLocal(); if (MUE.cur === m) drawMueDet(); }   // la nube tenía algo más nuevo (otro teléfono)
     if (!r.queued && m.mod === mod) { m.dirty = false; mueSaveLocal(); }
   } catch (e) { toast('No se pudo guardar el muestreo: ' + e.message, 4200); }
   finally { delete MUE_INFL[m.id]; }
   drawMueList(); if (MUE.cur === m) drawMueSub();
   if (LMUE[m.id] === m && m.dirty && m.mod !== mod && !OUT.items.some(o => o.p && o.p.id === m.id)) mueSend(m);
+}
+// Lo que viene de la nube, en el formato del teléfono
+const mueItemDe = x => ({ c: x.c, e: x.e, u: x.u || '', t: x.t ? Date.parse(x.t) || 0 : 0, q: x.q == null ? null : x.q, s: x.s == null ? null : x.s, sf: Date.parse(x.sf) || 0, k: +x.k || 0 });
+// Junta lo de la nube con lo de este teléfono: por producto gana el cambio más reciente y nada se pierde.
+// Devuelve true si algo cambió aquí.
+function mueJuntar(m, j) {
+  const kDe = x => x.k || x.t || 0, aqui = new Map(m.items.map(x => [x.c, x])), nuevos = [];
+  let ch = false;
+  (j.items || []).forEach(y => {
+    const s = mueItemDe(y), x = aqui.get(s.c);
+    if (!x) { nuevos.push(s); aqui.set(s.c, s); ch = true; return; }
+    const kx = kDe(x), ks = kDe(s), dif = x.e !== s.e || x.q !== s.q || x.u !== s.u || x.t !== s.t;
+    if (ks > kx) { if (dif || x.s !== s.s || x.sf !== s.sf) ch = true; Object.assign(x, s); }   // en la nube hay un cambio más nuevo
+    else if (ks === kx) {   // mismo momento: manda la nube, y se queda la cantidad del sistema más reciente
+      if (dif) { x.e = s.e; x.q = s.q; x.u = s.u; x.t = s.t; ch = true; }
+      if (s.sf > (x.sf || 0)) { x.s = s.s; x.sf = s.sf; ch = true; }
+    }
+  });
+  if (nuevos.length) m.items = nuevos.concat(m.items);
+  if (j.estado && (+j.ke || 0) >= (m.ke || 0)) { if (m.estado !== j.estado) { m.estado = j.estado; ch = true; } m.ke = +j.ke || 0; }
+  const sf = Date.parse(j.sf) || 0; if (sf > (m.sf || 0)) { m.sf = sf; ch = true; }
+  return ch;
 }
 // Todo lo que quedó sin enviar (app cerrada, sin señal, etc.) se manda ya
 function mueResend(urgente) {
@@ -3385,9 +3411,9 @@ async function muePull(id) {
     const j = await apiGet({ action: 'muestreo_get', id });
     const m2 = LMUE[id];
     if (!j.ok || !m2 || m2.dirty || MUE_INFL[id] || OUT.items.some(o => o.p && o.p.id === id)) return;
-    const items = j.items.map(x => ({ c: x.c, e: x.e, u: x.u || '', t: x.t ? Date.parse(x.t) : 0, q: x.q == null ? null : x.q, s: x.s == null ? null : x.s, sf: Date.parse(x.sf) || 0 })), sf = Date.parse(j.sf) || 0;
-    if (JSON.stringify(items) === JSON.stringify(m2.items.map(x => ({ c: x.c, e: x.e, u: x.u || '', t: x.t || 0, q: x.q == null ? null : x.q, s: x.s == null ? null : x.s, sf: x.sf || 0 }))) && j.estado === m2.estado && sf === (m2.sf || 0)) return;
-    m2.items = items; m2.sf = sf; m2.estado = j.estado; m2.nombre = j.nombre; mueSaveLocal();
+    if (j.nombre) m2.nombre = j.nombre;
+    if (!mueJuntar(m2, j)) return;
+    mueSaveLocal();
     if (MUE.cur === m2) drawMueDet();
     drawMueList();
   } catch (e) {}
@@ -3495,8 +3521,8 @@ async function mueOpen(id) {
     try {
       const j = await apiGet({ action: 'muestreo_get', id });
       if (!j.ok) throw new Error(j.error || 'Error');
-      m = LMUE[id] = { id, nombre: j.nombre, usuario: h ? h.usuario : (SES.usuario || 'OWNER'), inicio: Date.parse(h && h.inicio) || Date.now(), estado: j.estado,
-        items: j.items.map(x => ({ c: x.c, e: x.e, u: x.u || '', t: x.t ? Date.parse(x.t) : 0, q: x.q == null ? null : x.q, s: x.s == null ? null : x.s, sf: Date.parse(x.sf) || 0 })), sf: Date.parse(j.sf) || 0, mod: Date.parse(h && h.mod) || Date.now(), dirty: false };
+      m = LMUE[id] = { id, nombre: j.nombre, usuario: h ? h.usuario : (SES.usuario || 'OWNER'), inicio: Date.parse(h && h.inicio) || Date.now(), estado: j.estado, ke: +j.ke || 0,
+        items: j.items.map(mueItemDe), sf: Date.parse(j.sf) || 0, mod: Date.parse(h && h.mod) || Date.now(), dirty: false };
       mueSaveLocal();
     } catch (e) { toast('No se pudo abrir (necesita internet): ' + e.message, 4000); return; }
   }
@@ -3621,6 +3647,7 @@ function mueMark(c, e, q) {
   const it = CODEMAP_get(c);
   x.e = e; x.t = e === 'pend' ? 0 : Date.now(); x.u = it && it.u ? it.u : '';
   x.q = e === 'ok' ? (q === undefined ? (x.q == null ? null : x.q) : q) : null;
+  x.k = Math.max(Date.now(), (x.k || 0) + 1);
   mueTouch(m); drawMueDet(); return true;
 }
 // Al marcar «Está» se pregunta cuántas piezas hay (se puede dejar sin cantidad)
@@ -3654,7 +3681,7 @@ $('#mueClose').addEventListener('click', () => {
   const m = MUE.cur; if (!m) return;
   const s = mueStats(m);
   if (m.estado !== 'cerrado' && s.pe && !confirm(`Aún quedan ${s.pe} pendientes. ¿Cerrar el muestreo de todos modos?`)) return;
-  m.estado = m.estado === 'cerrado' ? 'abierto' : 'cerrado'; mueTouch(m); drawMueDet();
+  m.estado = m.estado === 'cerrado' ? 'abierto' : 'cerrado'; m.ke = Math.max(Date.now(), (m.ke || 0) + 1); mueTouch(m); drawMueDet();
   toast(m.estado === 'cerrado' ? 'Muestreo cerrado' : 'Muestreo reabierto');
 });
 
@@ -3760,7 +3787,7 @@ function muesRead(text) {
     if (!x && m.estado === 'cerrado') { msg = `Muestreo cerrado, no se agregó: ${it.d}`; cls = 'warn'; beep(520, 2); vib([90, 70, 90]); }
     else if (!x) {
       // El muestreo no lo traía (a veces se omiten códigos): se agrega solo y se pide la cantidad
-      m.items.unshift({ c: it.c, e: 'pend', u: '', t: 0, q: null, s: stkQty(it.c), sf: STK.t || 0 }); mueTouch(m); drawMueDet();
+      m.items.unshift({ c: it.c, e: 'pend', u: '', t: 0, q: null, s: stkQty(it.c), sf: STK.t || 0, k: Date.now() }); mueTouch(m); drawMueDet();
       msg = `Agregado al muestreo: ${it.d}`; cls = 'warn'; beep(900, 2); vib([60, 60, 60]);
       setTimeout(() => mueEsta(it.c), 150);
     }
