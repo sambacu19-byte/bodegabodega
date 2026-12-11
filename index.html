@@ -389,6 +389,8 @@ body.locked header.mast,body.locked #catTools,body.locked main{display:none}
 .mit b{display:block;font-weight:700;font-size:14.5px}
 .mit .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .mit .bins{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}
+/* Muestreo: productos con existencia 0 en el sistema, en rojo */
+.mit.cero{background:rgba(255,107,138,.10);box-shadow:inset 3px 0 0 var(--bad)}
 .mbox{margin:14px 0 40px;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .mstats{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .mb{height:38px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font:700 13.5px var(--sans)}
@@ -406,6 +408,33 @@ body.locked header.mast,body.locked #catTools,body.locked main{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.card:hover{transform:none}.scan-line{animation:none;top:50%}}
 
 #printArea{display:none}
+/* Muestreo impreso: cada columna mide lo que necesita su texto y cada fila lo que necesita su alto.
+   Va fuera de @media print para poder medir la tabla (fuera de la vista) y elegir la hoja que gaste menos papel. */
+#printArea.mue{font-size:8.5pt;font-family:Cambria,'Times New Roman',Georgia,serif;color:#000;background:#fff}
+#printArea.mue *{font-family:Cambria,'Times New Roman',Georgia,serif!important}
+#printArea.mue .mw{width:fit-content;max-width:100%;margin:0 auto}
+#printArea.mue .mh{border-bottom:1pt solid #000;padding-bottom:3px;margin-bottom:5px}
+#printArea.mue h1{font-size:12.5pt;line-height:1.15;margin:0 0 1px;color:#000;letter-spacing:.01em}
+#printArea.mue .mm{margin:0;color:#000;font-size:7.8pt;line-height:1.3}
+#printArea.mue table.mt{width:auto;max-width:100%;border-collapse:collapse;table-layout:auto;border:1pt solid #000}
+#printArea.mue table.mt thead{display:table-header-group}
+#printArea.mue table.mt th{background:#fff;color:#000;font-size:6.8pt;font-weight:700;line-height:1.12;text-align:left;vertical-align:bottom;padding:2px 4px;border:.5pt solid #000;border-bottom:1pt solid #000;letter-spacing:.04em;white-space:nowrap}
+#printArea.mue table.mt td{padding:1.5px 4px;border:.5pt solid #000;vertical-align:middle;text-align:left;font-size:8.5pt;line-height:1.15;background:#fff;color:#000;white-space:nowrap}
+#printArea.mue table.mt .d1,#printArea.mue table.mt .ub{white-space:normal}
+#printArea.mue table.mt .nw{white-space:nowrap}
+#printArea.mue table.mt .n{text-align:right}
+#printArea.mue table.mt .f{text-align:center}
+#printArea.mue table.mt td.f{min-width:15mm}
+#printArea.mue table.mt td.q{min-width:10mm;font-weight:700}
+#printArea.mue table.mt td.d{min-width:7mm;font-weight:700}
+#printArea.mue table.mt td.cod{font-size:8pt}
+#printArea.mue table.mt td small{display:block;font-size:6.6pt;font-weight:400;line-height:1.1;color:#000}
+#printArea.mue table.mt tr{break-inside:avoid;page-break-inside:avoid}
+#printArea.mue table.mt tr.cero td{background:#fbd5d5;color:#9f0000}   /* existencia 0 en el sistema */
+#printArea.mue table.mt tfoot{display:table-row-group}
+#printArea.mue table.mt tfoot td{font-weight:700;border-top:1pt solid #000}
+#printArea.mue .mfoot{margin-top:3px;color:#000;font-size:6.8pt;text-align:right}
+#printArea.medir{display:block!important;position:absolute!important;left:-10000px!important;top:0!important;visibility:hidden!important}
 /* Teléfonos angostos: nada debe salirse de la pantalla */
 body{overflow-x:hidden}
 .brandline{flex-wrap:wrap}
@@ -461,27 +490,6 @@ body{overflow-x:hidden}
   #printArea tr.hecho td{color:#777;text-decoration:line-through}
   #printArea tr{break-inside:avoid}
   #printArea,#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  #printArea.mue{font-size:9pt;font-family:Cambria,'Times New Roman',Georgia,serif;color:#000}
-  #printArea.mue *{font-family:Cambria,'Times New Roman',Georgia,serif!important}
-  #printArea.mue .mh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid #000;padding-bottom:5px;margin-bottom:7px}
-  #printArea.mue h1{font-size:16pt;margin:0 0 2px;color:#000;letter-spacing:.01em}
-  #printArea.mue .mm{margin:0;color:#000;font-size:8.5pt;line-height:1.4}
-  #printArea.mue table.mt{width:100%;border-collapse:collapse;table-layout:auto;border:1.2pt solid #000}
-  #printArea.mue table.mt thead{display:table-header-group}
-  #printArea.mue table.mt th{background:#fff;color:#000;font-size:7.5pt;font-weight:700;text-align:center;padding:3px 7px;border:.5pt solid #000;border-bottom:1.2pt solid #000;letter-spacing:.06em;white-space:nowrap}
-  #printArea.mue table.mt td{padding:2px 7px;border:.5pt solid #000;vertical-align:middle;font-size:8.5pt;line-height:1.2;background:#fff;white-space:nowrap}
-  #printArea.mue table.mt th,#printArea.mue table.mt td{width:1%}
-  #printArea.mue table.mt th.d1,#printArea.mue table.mt td.d1{width:auto;white-space:normal;text-align:left}
-  #printArea.mue table.mt tr{break-inside:avoid;page-break-inside:avoid}
-  #printArea.mue td.c,#printArea.mue td.f,#printArea.mue td.q,#printArea.mue td.d{text-align:center}
-  #printArea.mue td.f{min-width:20mm}
-  #printArea.mue td.q{min-width:13mm;font-weight:700}
-  #printArea.mue td.d{min-width:10mm;font-weight:700}
-  #printArea.mue td.cod{font-size:8pt;letter-spacing:.01em}
-  #printArea.mue td.cod small,#printArea.mue td.c small{display:block;font-size:6.8pt;font-weight:400;line-height:1.15;color:#000}
-  #printArea.mue table.mt tfoot{display:table-row-group}
-  #printArea.mue tfoot td{font-weight:700;border-top:1.2pt solid #000}
-  #printArea.mue .mfoot{margin-top:6px;color:#000;font-size:7.5pt;text-align:right}
 }
 body.ventas nav.tabs, body.ventas #adminBtn, body.ventas .locwrap, body.ventas .bin, body.ventas #vLoc, body.ventas #vLocEdit, body.ventas #vDel, body.ventas #cpClear { display: none !important; }
 
@@ -3675,13 +3683,13 @@ function drawMueDet() {
   $('#mueItems').innerHTML = part.length ? '<div class="mbox">' + part.map(x => {
     const it = CODEMAP_get(x.c), ub = it && it.u ? it.u : x.u;
     const bins = it && it.ubs && it.ubs.length ? it.ubs.slice().reverse().slice(0, 3).map((b, k) => `<span class="lc"><span class="bin${k ? ' old' : ''}">${esc(b.u)}</span>${cpBtn(b.u, 'u|' + x.c + '|' + b.u, 'sm')}</span>`).join('') : '<span class="bin none">Sin ubicación</span>';
-    const sfx = x.sf || m.sf || 0, lo = mueLocal(m, x);
-    const sis = !sfx ? '' : x.s == null ? '<span class="tag">No está en el Excel</span>' : `<span class="tag warn sis"><span>En sistema: <span class="sq">${x.s} PCS</span></span><small>${esc(stkCorta(sfx))}${lo && lo.det ? ' · ' + esc(lo.det) : ''}</small></span>`;
+    const sfx = x.sf || m.sf || 0, lo = mueLocal(m, x), cero = !!sfx && x.s != null && x.s <= 0;
+    const sis = !sfx ? '' : x.s == null ? '<span class="tag">No está en el Excel</span>' : `<span class="tag ${cero ? 'bad' : 'warn'} sis"><span>En sistema: <span class="sq">${x.s} PCS</span></span><small>${esc(stkCorta(sfx))}${lo && lo.det ? ' · ' + esc(lo.det) : ''}</small></span>`;
     const dif = sfx && x.e === 'ok' && x.q != null && x.s != null ? (x.q === x.s ? '<span class="tag good">Cuadra</span>' : `<span class="tag bad">Diferencia ${x.q - x.s > 0 ? '+' : ''}${Math.round((x.q - x.s) * 100) / 100}</span>`) : '';
     const acts = x.e !== 'ok'
       ? `<button class="mb ok" data-mq="${esc(x.c)}">Poner cantidad</button><button class="mini" data-ml="${esc(x.c)}">Cambiar ubicación</button>`
       : `<span class="tag good">${x.q != null ? x.q + ' PCS' : 'Contado'}</span><button class="mini" data-mq="${esc(x.c)}">Cambiar</button><button class="mini" data-ml="${esc(x.c)}">Cambiar ubicación</button><button class="mini" data-me="pend" data-c="${esc(x.c)}">Deshacer</button>`;
-    return `<div class="mit"><div><b>${esc(it ? it.d : x.c)}</b><small>${esc(x.c)}${lo ? ' + ' + esc(lo.cods.join(' + ')) : ''}</small><div class="bins">${sis}${dif}${bins}</div></div><div class="acts">${acts}</div></div>`;
+    return `<div class="mit${cero ? ' cero' : ''}"><div><b>${esc(it ? it.d : x.c)}</b><small>${esc(x.c)}${lo ? ' + ' + esc(lo.cods.join(' + ')) : ''}</small><div class="bins">${sis}${dif}${bins}</div></div><div class="acts">${acts}</div></div>`;
   }).join('') + '</div>' : `<div class="empty-state"><h2>${MUE.filt === 'pend' ? (s.total ? '¡No quedan pendientes!' : 'Muestreo vacío') : 'Nada por aquí'}</h2></div>`;
   $('#mueMore').hidden = list.length <= MUE.show;
 }
@@ -3737,7 +3745,7 @@ function mueDoc(m) {
     const it = CODEMAP_get(x.c);
     const ub = it && it.ubs && it.ubs.length ? it.ubs.slice().reverse().slice(0, 3).map(b => b.u + (b.q != null ? ' (' + b.q + ' PCS)' : '')).join(' / ') : (x.u || '');
     const ok = x.e === 'ok', q = ok && x.q != null ? x.q : null, sv = x.s == null ? null : x.s, lo = mueLocal(m, x);
-    return { n: i + 1, c: x.c, c2: lo ? lo.cods.join(' + ') : '', sd: lo ? lo.det : '', d: it ? it.d : x.c, ub, s: sv, t: ok && x.t ? x.t : 0, ok, q, dif: q !== null && sv !== null ? Math.round((q - sv) * 100) / 100 : null };
+    return { n: i + 1, c: x.c, c2: lo ? lo.cods.join(' + ') : '', sd: lo ? lo.det : '', d: it ? it.d : x.c, ub, s: sv, cero: sv !== null && sv <= 0, t: ok && x.t ? x.t : 0, ok, q, dif: q !== null && sv !== null ? Math.round((q - sv) * 100) / 100 : null };
   });
   const st = mueStats(m), ult = Math.max(m.sf || 0, ...m.items.map(x => x.sf || 0));
   const pzSis = rows.reduce((a, r) => a + (r.s || 0), 0), pzCont = rows.reduce((a, r) => a + (r.q || 0), 0);
@@ -3753,20 +3761,38 @@ function mueDoc(m) {
   };
 }
 const fCorta = ms => { const d = new Date(ms); return `${fFecha(d)} ${fHora(d)}`; };
+// Márgenes de la hoja (mm). Abajo queda lugar para «Página 1 de 2».
+const MUE_HOJA = { lado: 8, arriba: 8, abajo: 11 };
+// Mide la tabla como saldría en hoja vertical y en horizontal, y devuelve la que gaste menos hojas
+function mueOrientacion(a) {
+  const px = v => v * 96 / 25.4, H = MUE_HOJA;
+  a.classList.add('medir');
+  const hojas = (ancho, alto) => {
+    a.style.width = px(ancho - 2 * H.lado) + 'px';
+    const util = px(alto - H.arriba - H.abajo), th = (a.querySelector('thead') || {}).offsetHeight || 0, todo = a.scrollHeight;
+    return todo <= util ? 1 : 1 + Math.ceil((todo - util) / Math.max(1, util - th));   // en cada hoja se repiten los títulos de la tabla
+  };
+  const v = hojas(215.9, 279.4), h = hojas(279.4, 215.9);
+  a.classList.remove('medir'); a.style.width = '';
+  return v < h ? 'portrait' : 'landscape';
+}
 function mueImprimir(m) {
   const d = mueDoc(m);
   let a = document.getElementById('printArea'); if (a) a.remove();
   a = document.createElement('div'); a.id = 'printArea'; a.className = 'mue';
-  a.innerHTML = `<div class="mh"><div><h1>${esc(d.title)}</h1><p class="mm">${esc(d.l1)}<br>${esc(d.l2)}</p></div></div>
+  const ubs = t => String(t || '').split(' / ').map(x => `<span class="nw">${esc(x)}</span>`).join(' / ');   // si no cabe, se parte entre ubicaciones, no a la mitad
+  a.innerHTML = `<div class="mw"><div class="mh"><h1>${esc(d.title)}</h1><p class="mm">${esc(d.l1)}<br>${esc(d.l2)}</p></div>
     <table class="mt">
-    <thead><tr><th>CODIGO</th><th class="d1">DESCRIPCION</th><th>UBICACION</th><th>CANTIDAD SISTEMA</th><th>FECHA</th><th>CONTEO</th><th>DIF.</th></tr></thead><tbody>` +
-    d.rows.map(r => `<tr><td class="cod">${esc(r.c)}${r.c2 ? `<small>+ ${esc(r.c2)}</small>` : ''}</td><td class="d1">${esc(r.d)}</td><td>${esc(r.ub)}</td><td class="c">${r.s === null ? '' : r.s}${r.sd ? `<small>${esc(r.sd)}</small>` : ''}</td><td class="f"></td>` +
-      `<td class="q">${r.ok ? (r.q !== null ? r.q : '✓') : ''}</td>` +
-      `<td class="d">${r.dif === null ? '' : (r.dif > 0 ? '+' : '') + r.dif}</td></tr>`).join('') +
-    `</tbody><tfoot><tr><td colspan="3" style="text-align:right">TOTAL</td><td class="c">${d.ult ? d.pzSis : ''}</td><td></td><td class="q">${d.pzCont}</td><td></td></tr></tfoot></table>
-    <div class="mfoot">Multipart Bodega · ${esc(d.title)} · impreso el ${esc(fCorta(d.f.getTime()))}</div>`;
-  const stl = document.createElement('style'); stl.id = 'pgStyle'; stl.textContent = '@page{size:letter landscape;margin:9mm 10mm 12mm;@bottom-right{content:"Página " counter(page) " de " counter(pages);font:8pt Cambria,Georgia,serif;color:#000}}'; document.head.appendChild(stl);
-  document.body.appendChild(a); document.body.classList.add('printing');
+    <thead><tr><th>CODIGO</th><th class="d1">DESCRIPCION</th><th class="ub">UBICACION</th><th class="n">CANTIDAD<br>SISTEMA</th><th class="f">FECHA</th><th class="n">CONTEO</th><th class="n">DIF.</th></tr></thead><tbody>` +
+    d.rows.map(r => `<tr${r.cero ? ' class="cero"' : ''}><td class="cod">${esc(r.c)}${r.c2 ? `<small>+ ${esc(r.c2)}</small>` : ''}</td><td class="d1">${esc(r.d)}</td><td class="ub">${ubs(r.ub)}</td><td class="c n">${r.s === null ? '' : r.s}${r.sd ? `<small>${esc(r.sd)}</small>` : ''}</td><td class="f"></td>` +
+      `<td class="q n">${r.ok ? (r.q !== null ? r.q : '✓') : ''}</td>` +
+      `<td class="d n">${r.dif === null ? '' : (r.dif > 0 ? '+' : '') + r.dif}</td></tr>`).join('') +
+    `</tbody><tfoot><tr><td colspan="3" class="n">TOTAL</td><td class="c n">${d.ult ? d.pzSis : ''}</td><td></td><td class="q n">${d.pzCont}</td><td></td></tr></tfoot></table>
+    <div class="mfoot">Multipart Bodega · ${esc(d.title)} · impreso el ${esc(fCorta(d.f.getTime()))}</div></div>`;
+  document.body.appendChild(a);
+  const ori = mueOrientacion(a), H = MUE_HOJA;
+  const stl = document.createElement('style'); stl.id = 'pgStyle'; stl.textContent = `@page{size:letter ${ori};margin:${H.arriba}mm ${H.lado}mm ${H.abajo}mm;@bottom-right{content:"Página " counter(page) " de " counter(pages);font:7.5pt Cambria,Georgia,serif;color:#000}}`; document.head.appendChild(stl);
+  document.body.classList.add('printing');
   const fin = () => { document.body.classList.remove('printing'); const t = document.getElementById('pgStyle'); if (t) t.remove(); window.removeEventListener('afterprint', fin); };
   window.addEventListener('afterprint', fin);
   setTimeout(() => { try { window.print(); } catch (e) { fin(); toast('Este navegador no puede imprimir', 3500); } }, 120);
@@ -3784,37 +3810,47 @@ async function mueExcel(m) {
   try {
     const EJ = await loadExcelJS(), wb = new EJ.Workbook(); wb.creator = 'Multipart Bodega'; wb.created = new Date();
     const HR = 5, ws = wb.addWorksheet('Muestreo', { views: [{ state: 'frozen', ySplit: HR, showGridLines: false }] });
-    const COLS = ['CODIGO', 'DESCRIPCION', 'UBICACION', 'CANTIDAD SISTEMA', 'FECHA', 'CONTEO', 'DIFERENCIA'], W = [24, 54, 24, 14, 16, 12, 13];
-    const FN = 'Cambria', thin = { style: 'thin', color: { argb: 'FF000000' } };
+    const COLS = ['CODIGO', 'DESCRIPCION', 'UBICACION', 'CANTIDAD\nSISTEMA', 'FECHA', 'CONTEO', 'DIF.'];
+    const FN = 'Cambria', FS = 10, thin = { style: 'thin', color: { argb: 'FF000000' } };
+    // Cada columna tan ancha como su texto más largo (la descripción y la ubicación se parten en renglones si son muy largas)
+    const un = t => String(t == null ? '' : t).split('\n').reduce((a, l) => Math.max(a, [...l].reduce((w, ch) => w + (/[MW#%]/.test(ch) ? 1.2 : /[A-ZÑÁÉÍÓÚÜ]/.test(ch) ? .95 : /[0-9]/.test(ch) ? .85 : /[a-zñáéíóúü]/.test(ch) ? .8 : /\s/.test(ch) ? .45 : .55), 0)), 0);
+    const col = (k, f) => d.rows.reduce((a, r) => Math.max(a, un(f(r))), un(COLS[k]));
+    const lim = (v, a, b) => Math.ceil(Math.min(b, Math.max(a, v)));
+    const W = [lim(col(0, r => r.c2 ? r.c + '\n+ ' + r.c2 : r.c) * 1.05 + 2, 8, 30), lim(col(1, r => r.d) + 2, 14, 70), lim(col(2, r => r.ub) + 2, 10, 28),
+      lim(col(3, r => r.s) + 2, 9, 14), 11, lim(col(5, r => r.ok ? (r.q !== null ? r.q : 'Contado') : '') + 2, 8, 12), lim(col(6, r => r.dif === null ? '' : '+' + r.dif) + 2, 6, 10)];
     ws.columns = W.map(w => ({ width: w }));
     const box = { top: thin, left: thin, bottom: thin, right: thin };
     // Encabezado del documento: solo texto
-    ws.mergeCells('A1:G1'); const c1 = ws.getCell('A1'); c1.value = d.title; c1.font = { name: FN, size: 16, bold: true }; c1.alignment = { vertical: 'middle' }; ws.getRow(1).height = 26;
-    [[2, d.l1], [3, d.l2]].forEach(([r, t]) => { ws.mergeCells(`A${r}:G${r}`); const c = ws.getCell(`A${r}`); c.value = t; c.font = { name: FN, size: 11 }; c.alignment = { vertical: 'middle' }; });
-    ws.getRow(4).height = 8;
-    // Encabezado de la tabla
-    const hr = ws.getRow(HR); COLS.forEach((t, i) => { const c = hr.getCell(i + 1); c.value = t; c.font = { name: FN, size: 11, bold: true }; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; c.border = box; }); hr.height = 30;
+    ws.mergeCells('A1:G1'); const c1 = ws.getCell('A1'); c1.value = d.title; c1.font = { name: FN, size: 14, bold: true }; c1.alignment = { vertical: 'middle' }; ws.getRow(1).height = 20;
+    [[2, d.l1], [3, d.l2]].forEach(([r, t]) => { ws.mergeCells(`A${r}:G${r}`); const c = ws.getCell(`A${r}`); c.value = t; c.font = { name: FN, size: 9 }; c.alignment = { vertical: 'middle' }; ws.getRow(r).height = 13; });
+    ws.getRow(4).height = 4;
+    // Encabezado de la tabla: cada título alineado igual que su columna (texto a la izquierda, números a la derecha)
+    const AL = ['left', 'left', 'left', 'right', 'center', 'right', 'right'];
+    const hr = ws.getRow(HR); COLS.forEach((t, i) => { const c = hr.getCell(i + 1); c.value = t; c.font = { name: FN, size: 9, bold: true }; c.alignment = { horizontal: AL[i], vertical: 'bottom', wrapText: true }; c.border = box; }); hr.height = 26;
     // Filas. La FECHA queda vacía: la escribe a mano el auxiliar.
     d.rows.forEach((r, i) => {
       const rn = HR + 1 + i, row = ws.getRow(rn);
       const vals = [r.c2 ? r.c + '\n+ ' + r.c2 : r.c, r.d, r.ub, r.s === null ? null : r.s, null, r.ok ? (r.q !== null ? r.q : 'Contado') : null, { formula: `IF(AND(ISNUMBER(D${rn}),ISNUMBER(F${rn})),F${rn}-D${rn},"")`, result: r.dif === null ? '' : r.dif }];
       vals.forEach((v, k) => {
         const c = row.getCell(k + 1); if (v !== null) c.value = v;
-        c.border = box; c.font = { name: FN, size: 11 };
-        c.alignment = { vertical: 'middle', horizontal: k === 1 || k === 2 ? 'left' : 'center', wrapText: k === 1 || k === 2 || (k === 0 && !!r.c2) };
+        c.border = box; c.font = { name: FN, size: FS, bold: k >= 5 };
+        c.alignment = { vertical: 'middle', horizontal: AL[k], wrapText: k === 1 || k === 2 || (k === 0 && !!r.c2) };
       });
       if (r.sd) row.getCell(4).note = 'Incluye compra local: ' + r.sd;
+      if (r.cero) for (let k = 1; k <= 7; k++) { const c = row.getCell(k); c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFBD5D5' } }; c.font = { ...c.font, color: { argb: 'FF9F0000' } }; }   // existencia 0
       row.getCell(5).numFmt = 'dd/mm/yyyy'; row.getCell(4).numFmt = '#,##0.##'; row.getCell(6).numFmt = '#,##0.##'; row.getCell(7).numFmt = '+#,##0.##;-#,##0.##;0';
-      row.height = Math.max(22, 16 * Math.max(Math.ceil(r.d.length / 52), Math.ceil(r.ub.length / 24)));
+      // sin alto fijo: Excel le da a cada fila el alto justo para sus renglones
     });
     const last = HR + d.rows.length, tr = ws.getRow(last + 1), tn = last + 1;
     ws.mergeCells(`A${tn}:C${tn}`); tr.getCell(1).value = 'TOTAL'; tr.getCell(1).alignment = { horizontal: 'right', vertical: 'middle' };
     tr.getCell(4).value = { formula: `SUM(D${HR + 1}:D${last})`, result: d.pzSis }; tr.getCell(6).value = { formula: `SUM(F${HR + 1}:F${last})`, result: d.pzCont };
-    for (let k = 1; k <= 7; k++) { const c = tr.getCell(k); c.font = { name: FN, size: 11, bold: true }; c.border = box; if (k > 1) c.alignment = { horizontal: 'center', vertical: 'middle' }; }
-    tr.height = 24;
+    for (let k = 1; k <= 7; k++) { const c = tr.getCell(k); c.font = { name: FN, size: FS, bold: true }; c.border = box; if (k > 3) c.alignment = { horizontal: AL[k - 1], vertical: 'middle' }; }
+    tr.getCell(1).alignment = { horizontal: 'right', vertical: 'middle' };   // B y C están unidas con A: si se tocan, cambian el «TOTAL»
+    tr.height = 16;
     if (d.rows.length) ws.autoFilter = { from: { row: HR, column: 1 }, to: { row: last, column: 7 } };
-    // Carta horizontal, ajustado al ancho, con el encabezado repetido en cada hoja
-    ws.pageSetup = { paperSize: 1, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, printTitlesRow: `${HR}:${HR}`, printArea: `A1:G${tn}`, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.6, header: 0.25, footer: 0.3 } };
+    // Carta vertical si la tabla cabe a lo ancho (más filas por hoja); si no, horizontal. Ajustado al ancho, con los títulos repetidos en cada hoja.
+    const anchoPx = W.reduce((a, w) => a + w * 7 + 5, 0);
+    ws.pageSetup = { paperSize: 1, orientation: anchoPx <= 7.7 * 96 ? 'portrait' : 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, printTitlesRow: `${HR}:${HR}`, printArea: `A1:G${tn}`, margins: { left: 0.35, right: 0.35, top: 0.4, bottom: 0.55, header: 0.2, footer: 0.25 } };
     ws.headerFooter.oddFooter = '&L&"Cambria,Regular"&8Multipart Bodega&C&"Cambria,Regular"&8Página &P de &N&R&"Cambria,Regular"&8Impreso: &D';
     const buf = await wb.xlsx.writeBuffer();
     bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), d.nombreArchivo + '.xlsx'); toast('Excel descargado', 2500);
