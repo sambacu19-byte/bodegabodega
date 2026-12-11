@@ -478,6 +478,7 @@ body{overflow-x:hidden}
   #printArea.mue td.q{min-width:13mm;font-weight:700}
   #printArea.mue td.d{min-width:10mm;font-weight:700}
   #printArea.mue td.cod{font-size:8pt;letter-spacing:.01em}
+  #printArea.mue td.cod small,#printArea.mue td.c small{display:block;font-size:6.8pt;font-weight:400;line-height:1.15;color:#000}
   #printArea.mue table.mt tfoot{display:table-row-group}
   #printArea.mue tfoot td{font-weight:700;border-top:1.2pt solid #000}
   #printArea.mue .mfoot{margin-top:6px;color:#000;font-size:7.5pt;text-align:right}
@@ -1207,8 +1208,8 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
 /* =====================================================================
    CONFIGURACIÓN: pega aquí la URL de tu Apps Script (termina en /exec)
    ===================================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbyL_YCL_QwAYEA-S_DqAC9F0SVoJsmEaJDEA3gHSHqUs-x4Xl56h_e77o8mUcAE9pYq/exec';
-const SERVER_MIN = 40;   // versión mínima de Code.gs que necesita esta web
+const API_URL = 'https://script.google.com/macros/s/AKfycbyge9g5dtvvQz1dp8Vj-PZkIz2UBN8Br5K3AuxU_AceqKgt9SdnxuY3K0BfnuphdQWj/exec';
+const SERVER_MIN = 41;   // versión mínima de Code.gs que necesita esta web
 /* Botón «atrás» del teléfono: cierra la ventana que está abierta en vez de salirse de la app. */
 const ATRAS = { pila: [], armado: false, saltar: 0 };
 (() => {
@@ -3334,7 +3335,8 @@ $('#sucOut').addEventListener('click', () => { $('#sucDlg').close(); logout(); }
 $('#sucNo').addEventListener('click', () => $('#sucDlg').close());
 
 /* ---------- Muestreos (contar una categoría y guardar el avance) ---------- */
-const LMUE = {};   // id -> { id, nombre, usuario, inicio, estado, ke, items: [{c, e: 'pend'|'ok'|'falta', u, t, q, s, sf, k}], mod, dirty }
+const LMUE = {};   // id -> { id, nombre, usuario, inicio, estado, ke, items: [{c, e: 'pend'|'ok'|'falta', u, t, q, s, sl, sf, k}], mod, dirty }
+// s: cantidad del sistema (ya incluye la de compra local) · sl: cuánto de «s» es de compra local (null si no tiene)
 // k: cuándo cambió ese producto en este teléfono (contado, desmarcado, cantidad) · ke: cuándo se cerró o se abrió.
 // Con eso la nube junta lo de varios teléfonos y una copia vieja nunca hace retroceder el conteo.
 const MUE = { cur: null, filt: 'pend', show: 60, user: '', remote: [], users: [], loadedOnce: false, tab: 'abiertos', q: '', mes: '', hist: [], histLoaded: false };
@@ -3364,7 +3366,7 @@ async function mueSend(m) {
   const mod = m.mod;
   if (MUE_INFL[m.id] !== undefined) return;      // ya hay un envío en camino; al terminar se manda lo más nuevo
   MUE_INFL[m.id] = mod;
-  const payload = { id: m.id, nombre: m.nombre, estado: m.estado, ke: m.ke || 0, items: m.items.map(x => ({ c: x.c, e: x.e, u: x.u || '', t: x.t || 0, q: x.e === 'ok' && x.q != null ? x.q : null, s: x.s == null ? null : x.s, sf: x.sf || 0, k: x.k || x.t || 0 })), sf: m.sf || 0, _mod: mod };
+  const payload = { id: m.id, nombre: m.nombre, estado: m.estado, ke: m.ke || 0, items: m.items.map(x => ({ c: x.c, e: x.e, u: x.u || '', t: x.t || 0, q: x.e === 'ok' && x.q != null ? x.q : null, s: x.s == null ? null : x.s, sl: x.sl == null ? null : x.sl, sf: x.sf || 0, k: x.k || x.t || 0 })), sf: m.sf || 0, _mod: mod };
   try {
     const r = await apiQ('muestreo_guardar', payload);
     if (!r.ok) throw new Error(r.error || 'Error');
@@ -3377,7 +3379,7 @@ async function mueSend(m) {
   if (LMUE[m.id] === m && m.dirty && m.mod !== mod && !OUT.items.some(o => o.p && o.p.id === m.id)) mueSend(m);
 }
 // Lo que viene de la nube, en el formato del teléfono
-const mueItemDe = x => ({ c: x.c, e: x.e, u: x.u || '', t: x.t ? Date.parse(x.t) || 0 : 0, q: x.q == null ? null : x.q, s: x.s == null ? null : x.s, sf: Date.parse(x.sf) || 0, k: +x.k || 0 });
+const mueItemDe = x => ({ c: x.c, e: x.e, u: x.u || '', t: x.t ? Date.parse(x.t) || 0 : 0, q: x.q == null ? null : x.q, s: x.s == null ? null : x.s, sl: x.sl == null || x.sl === '' ? null : +x.sl, sf: Date.parse(x.sf) || 0, k: +x.k || 0 });
 // Junta lo de la nube con lo de este teléfono: por producto gana el cambio más reciente y nada se pierde.
 // Devuelve true si algo cambió aquí.
 function mueJuntar(m, j) {
@@ -3387,10 +3389,10 @@ function mueJuntar(m, j) {
     const s = mueItemDe(y), x = aqui.get(s.c);
     if (!x) { nuevos.push(s); aqui.set(s.c, s); ch = true; return; }
     const kx = kDe(x), ks = kDe(s), dif = x.e !== s.e || x.q !== s.q || x.u !== s.u || x.t !== s.t;
-    if (ks > kx) { if (dif || x.s !== s.s || x.sf !== s.sf) ch = true; Object.assign(x, s); }   // en la nube hay un cambio más nuevo
+    if (ks > kx) { if (dif || x.s !== s.s || x.sf !== s.sf || (x.sl == null ? null : x.sl) !== s.sl) ch = true; Object.assign(x, s); }   // en la nube hay un cambio más nuevo
     else if (ks === kx) {   // mismo momento: manda la nube, y se queda la cantidad del sistema más reciente
       if (dif) { x.e = s.e; x.q = s.q; x.u = s.u; x.t = s.t; ch = true; }
-      if (s.sf > (x.sf || 0)) { x.s = s.s; x.sf = s.sf; ch = true; }
+      if (s.sf > (x.sf || 0)) { x.s = s.s; x.sl = s.sl; x.sf = s.sf; ch = true; }
     }
   });
   if (nuevos.length) m.items = nuevos.concat(m.items);
@@ -3539,15 +3541,27 @@ function drawMueSub() {
   $('#mueSub').textContent = `${m.items.length} productos · ${usrVis(m.usuario)}${m.estado === 'cerrado' ? ' · Cerrado' : ''}${m.dirty ? ' · sin enviar' : ' · guardado'}`;
 }
 /* ---------- Existencias del sistema (Excel de la empresa) ---------- */
-const STK = { t: 0, u: '', n: 0, nombre: '', m: new Map(), busy: false };
+const STK = { t: 0, u: '', n: 0, nombre: '', m: new Map(), loc: new Map(), locC: new Map(), busy: false };
 const stkKey = () => 'stk:' + SES.suc;
 const stkQty = c => { const v = STK.m.get(String(c || '').trim().toUpperCase()); return v === undefined ? null : v; };
 function stkSet(t, u, n, nombre, pares, guardar) {
   STK.t = t; STK.u = u || ''; STK.n = n || 0; STK.nombre = nombre || ''; STK.m = new Map(pares.map(a => [String(a[0]).trim().toUpperCase(), a[1]]));
+  stkLocal();
   if (guardar) kvSet(stkKey(), { t, u: STK.u, n: STK.n, nombre: STK.nombre, items: pares });
 }
+// Compra local: «50I (L)» es el mismo producto que «50I», comprado aquí.
+// En los muestreos su existencia se suma a la de su código normal.
+const codLocalBase = c => { const m = String(c == null ? '' : c).trim().match(/^(.*\S)\s*\(\s*L\s*\)$/i); return m ? m[1].trim() : null; };
+function stkLocal() {   // código normal (MAYÚSCULAS) -> suma y códigos de compra local que vienen en el Excel
+  STK.loc = new Map(); STK.locC = new Map();
+  STK.m.forEach((q, k) => {
+    const b = codLocalBase(k); if (!b) return; const B = b.toUpperCase();
+    STK.loc.set(B, Math.round(((STK.loc.get(B) || 0) + (+q || 0)) * 100) / 100);
+    if (!STK.locC.has(B)) STK.locC.set(B, []); STK.locC.get(B).push(k);
+  });
+}
 async function stkLoad() {
-  const k = stkKey(); STK.t = 0; STK.m = new Map(); STK.n = 0;
+  const k = stkKey(); STK.t = 0; STK.m = new Map(); STK.n = 0; STK.loc = new Map(); STK.locC = new Map();
   const v = await kvGet(k);
   if (k !== stkKey() || !v || !v.t) return;
   stkSet(v.t, v.u, v.n, v.nombre, v.items || [], false);
@@ -3569,16 +3583,48 @@ const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', '
 const hora12 = d => { const h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
 const stkCuando = ms => { const d = new Date(ms); return `${DIAS[d.getDay()]} ${fFecha(d)}, ${hora12(d)}`; };   // domingo 29/11/2026, 5:35 p. m.
 const stkCorta = ms => { const d = new Date(ms); return `${DIAS[d.getDay()].slice(0, 3)} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)} · ${hora12(d)}`; };   // dom 29/11/26 · 5:35 p. m.
+// Códigos de compra local que hay en el catálogo, por código normal (MAYÚSCULAS)
+let LOCMAP = null, LOCIDX = null;
+function locCat() {
+  if (LOCMAP && LOCIDX === IDX) return LOCMAP;
+  LOCMAP = new Map(); LOCIDX = IDX;
+  IDX.forEach(it => { const b = codLocalBase(it.c); if (!b) return; const B = b.toUpperCase(); if (!LOCMAP.has(B)) LOCMAP.set(B, []); LOCMAP.get(B).push(String(it.c).trim().toUpperCase()); });
+  return LOCMAP;
+}
+// En un muestreo, un código de compra local se cuenta en su código normal (si ese está en el catálogo)
+const mueCod = c => { const b = codLocalBase(c); if (!b) return c; const it = CODEMAP_get(b) || CODEMAP_get(b.toUpperCase()); return it ? it.c : c; };
+// Cantidad del sistema de cada producto de un muestreo: la suya más la de compra local.
+// Si en un muestreo de antes la de compra local quedó como otra línea, cada una conserva la suya (no se cuenta dos veces).
+function mueSisF(m) {
+  const hay = new Set((m ? m.items : []).map(x => String(x.c).trim().toUpperCase()));
+  return c => {
+    const a = stkQty(c), C = String(c).trim().toUpperCase(), l = STK.loc.get(C);
+    if (l === undefined || codLocalBase(c) || (STK.locC.get(C) || []).some(k => hay.has(k))) return { q: a, l: null };
+    return { q: Math.round(((a || 0) + l) * 100) / 100, l };
+  };
+}
+// Lo que se muestra de compra local en una línea del muestreo: sus códigos y, si se puede, cuánto es de cada uno
+function mueLocal(m, x) {
+  if (x.sl == null) return null;
+  const C = String(x.c).trim().toUpperCase(), hay = new Set(m.items.map(y => String(y.c).trim().toUpperCase()));
+  const cods = [...new Set([...(STK.locC.get(C) || []), ...(locCat().get(C) || [])])].filter(k => !hay.has(k));
+  return { cods: cods.length ? cods : ['compra local'], det: x.s != null ? `${Math.round((x.s - x.sl) * 100) / 100} + ${x.sl} compra local` : '' };
+}
 // Si hay un Excel de existencias más nuevo, los productos que aún no se cuentan toman la cantidad nueva (los ya contados conservan la que tenían al contarlos).
+// Con las mismas existencias solo se corrige la cuenta si cambió (por ejemplo, ahora se suma la compra local), también en los cerrados.
 function mueStkAuto(m) {
-  if (!STK.t || !m || m.estado === 'cerrado') return false;
-  let ch = false;
+  if (!STK.t || !m) return false;
+  const cerrado = m.estado === 'cerrado';
+  let ch = false; const sis = mueSisF(m);
   m.items.forEach(x => {
-    if (x.e === 'ok' || (x.sf || m.sf || 0) >= STK.t) return;
-    const q = stkQty(x.c); if (q === null) return;
-    x.s = q; x.sf = STK.t; ch = true;
+    const sf = x.sf || m.sf || 0;
+    if (sf > STK.t) return;
+    if (sf === STK.t) { const r = sis(x.c); if (r.q !== null && (r.q !== x.s || r.l !== (x.sl == null ? null : x.sl))) { x.s = r.q; x.sl = r.l; x.sf = STK.t; ch = true; } return; }
+    if (cerrado || x.e === 'ok') return;
+    const r = sis(x.c); if (r.q === null) return;
+    x.s = r.q; x.sl = r.l; x.sf = STK.t; ch = true;
   });
-  if (ch) { m.sf = STK.t; mueTouch(m); }
+  if (ch) { if (!cerrado) m.sf = STK.t; mueTouch(m); }
   return ch;
 }
 // Algo cambió en las existencias: se redibuja todo lo que las muestra
@@ -3609,7 +3655,7 @@ $('#mueStk').addEventListener('click', async e => {
   if (MUE.cur !== m) return;
   if (!STK.t) { toast('No hay existencias cargadas', 3000); drawMueStk(m); return; }
   if (m.items.every(x => (x.sf || m.sf || 0) >= STK.t)) { toast('Ya están al día', 2200); drawMueStk(m); return; }
-  m.items.forEach(x => { const q = stkQty(x.c); if (q !== null) { x.s = q; x.sf = STK.t; } }); m.sf = STK.t; mueTouch(m); drawMueDet();
+  const sis = mueSisF(m); m.items.forEach(x => { const r = sis(x.c); if (r.q !== null) { x.s = r.q; x.sl = r.l; x.sf = STK.t; } }); m.sf = STK.t; mueTouch(m); drawMueDet();
   toast('Existencias actualizadas', 2500);
 });
 function drawMueDet() {
@@ -3629,13 +3675,13 @@ function drawMueDet() {
   $('#mueItems').innerHTML = part.length ? '<div class="mbox">' + part.map(x => {
     const it = CODEMAP_get(x.c), ub = it && it.u ? it.u : x.u;
     const bins = it && it.ubs && it.ubs.length ? it.ubs.slice().reverse().slice(0, 3).map((b, k) => `<span class="lc"><span class="bin${k ? ' old' : ''}">${esc(b.u)}</span>${cpBtn(b.u, 'u|' + x.c + '|' + b.u, 'sm')}</span>`).join('') : '<span class="bin none">Sin ubicación</span>';
-    const sfx = x.sf || m.sf || 0;
-    const sis = !sfx ? '' : x.s == null ? '<span class="tag">No está en el Excel</span>' : `<span class="tag warn sis"><span>En sistema: <span class="sq">${x.s} PCS</span></span><small>${esc(stkCorta(sfx))}</small></span>`;
+    const sfx = x.sf || m.sf || 0, lo = mueLocal(m, x);
+    const sis = !sfx ? '' : x.s == null ? '<span class="tag">No está en el Excel</span>' : `<span class="tag warn sis"><span>En sistema: <span class="sq">${x.s} PCS</span></span><small>${esc(stkCorta(sfx))}${lo && lo.det ? ' · ' + esc(lo.det) : ''}</small></span>`;
     const dif = sfx && x.e === 'ok' && x.q != null && x.s != null ? (x.q === x.s ? '<span class="tag good">Cuadra</span>' : `<span class="tag bad">Diferencia ${x.q - x.s > 0 ? '+' : ''}${Math.round((x.q - x.s) * 100) / 100}</span>`) : '';
     const acts = x.e !== 'ok'
       ? `<button class="mb ok" data-mq="${esc(x.c)}">Poner cantidad</button><button class="mini" data-ml="${esc(x.c)}">Cambiar ubicación</button>`
       : `<span class="tag good">${x.q != null ? x.q + ' PCS' : 'Contado'}</span><button class="mini" data-mq="${esc(x.c)}">Cambiar</button><button class="mini" data-ml="${esc(x.c)}">Cambiar ubicación</button><button class="mini" data-me="pend" data-c="${esc(x.c)}">Deshacer</button>`;
-    return `<div class="mit"><div><b>${esc(it ? it.d : x.c)}</b><small>${esc(x.c)}</small><div class="bins">${sis}${dif}${bins}</div></div><div class="acts">${acts}</div></div>`;
+    return `<div class="mit"><div><b>${esc(it ? it.d : x.c)}</b><small>${esc(x.c)}${lo ? ' + ' + esc(lo.cods.join(' + ')) : ''}</small><div class="bins">${sis}${dif}${bins}</div></div><div class="acts">${acts}</div></div>`;
   }).join('') + '</div>' : `<div class="empty-state"><h2>${MUE.filt === 'pend' ? (s.total ? '¡No quedan pendientes!' : 'Muestreo vacío') : 'Nada por aquí'}</h2></div>`;
   $('#mueMore').hidden = list.length <= MUE.show;
 }
@@ -3690,8 +3736,8 @@ function mueDoc(m) {
   const rows = m.items.map((x, i) => {
     const it = CODEMAP_get(x.c);
     const ub = it && it.ubs && it.ubs.length ? it.ubs.slice().reverse().slice(0, 3).map(b => b.u + (b.q != null ? ' (' + b.q + ' PCS)' : '')).join(' / ') : (x.u || '');
-    const ok = x.e === 'ok', q = ok && x.q != null ? x.q : null, sv = x.s == null ? null : x.s;
-    return { n: i + 1, c: x.c, d: it ? it.d : x.c, ub, s: sv, t: ok && x.t ? x.t : 0, ok, q, dif: q !== null && sv !== null ? Math.round((q - sv) * 100) / 100 : null };
+    const ok = x.e === 'ok', q = ok && x.q != null ? x.q : null, sv = x.s == null ? null : x.s, lo = mueLocal(m, x);
+    return { n: i + 1, c: x.c, c2: lo ? lo.cods.join(' + ') : '', sd: lo ? lo.det : '', d: it ? it.d : x.c, ub, s: sv, t: ok && x.t ? x.t : 0, ok, q, dif: q !== null && sv !== null ? Math.round((q - sv) * 100) / 100 : null };
   });
   const st = mueStats(m), ult = Math.max(m.sf || 0, ...m.items.map(x => x.sf || 0));
   const pzSis = rows.reduce((a, r) => a + (r.s || 0), 0), pzCont = rows.reduce((a, r) => a + (r.q || 0), 0);
@@ -3714,7 +3760,7 @@ function mueImprimir(m) {
   a.innerHTML = `<div class="mh"><div><h1>${esc(d.title)}</h1><p class="mm">${esc(d.l1)}<br>${esc(d.l2)}</p></div></div>
     <table class="mt">
     <thead><tr><th>CODIGO</th><th class="d1">DESCRIPCION</th><th>UBICACION</th><th>CANTIDAD SISTEMA</th><th>FECHA</th><th>CONTEO</th><th>DIF.</th></tr></thead><tbody>` +
-    d.rows.map(r => `<tr><td class="cod">${esc(r.c)}</td><td class="d1">${esc(r.d)}</td><td>${esc(r.ub)}</td><td class="c">${r.s === null ? '' : r.s}</td><td class="f"></td>` +
+    d.rows.map(r => `<tr><td class="cod">${esc(r.c)}${r.c2 ? `<small>+ ${esc(r.c2)}</small>` : ''}</td><td class="d1">${esc(r.d)}</td><td>${esc(r.ub)}</td><td class="c">${r.s === null ? '' : r.s}${r.sd ? `<small>${esc(r.sd)}</small>` : ''}</td><td class="f"></td>` +
       `<td class="q">${r.ok ? (r.q !== null ? r.q : '✓') : ''}</td>` +
       `<td class="d">${r.dif === null ? '' : (r.dif > 0 ? '+' : '') + r.dif}</td></tr>`).join('') +
     `</tbody><tfoot><tr><td colspan="3" style="text-align:right">TOTAL</td><td class="c">${d.ult ? d.pzSis : ''}</td><td></td><td class="q">${d.pzCont}</td><td></td></tr></tfoot></table>
@@ -3751,12 +3797,13 @@ async function mueExcel(m) {
     // Filas. La FECHA queda vacía: la escribe a mano el auxiliar.
     d.rows.forEach((r, i) => {
       const rn = HR + 1 + i, row = ws.getRow(rn);
-      const vals = [r.c, r.d, r.ub, r.s === null ? null : r.s, null, r.ok ? (r.q !== null ? r.q : 'Contado') : null, { formula: `IF(AND(ISNUMBER(D${rn}),ISNUMBER(F${rn})),F${rn}-D${rn},"")`, result: r.dif === null ? '' : r.dif }];
+      const vals = [r.c2 ? r.c + '\n+ ' + r.c2 : r.c, r.d, r.ub, r.s === null ? null : r.s, null, r.ok ? (r.q !== null ? r.q : 'Contado') : null, { formula: `IF(AND(ISNUMBER(D${rn}),ISNUMBER(F${rn})),F${rn}-D${rn},"")`, result: r.dif === null ? '' : r.dif }];
       vals.forEach((v, k) => {
         const c = row.getCell(k + 1); if (v !== null) c.value = v;
         c.border = box; c.font = { name: FN, size: 11 };
-        c.alignment = { vertical: 'middle', horizontal: k === 1 || k === 2 ? 'left' : 'center', wrapText: k === 1 || k === 2 };
+        c.alignment = { vertical: 'middle', horizontal: k === 1 || k === 2 ? 'left' : 'center', wrapText: k === 1 || k === 2 || (k === 0 && !!r.c2) };
       });
+      if (r.sd) row.getCell(4).note = 'Incluye compra local: ' + r.sd;
       row.getCell(5).numFmt = 'dd/mm/yyyy'; row.getCell(4).numFmt = '#,##0.##'; row.getCell(6).numFmt = '#,##0.##'; row.getCell(7).numFmt = '+#,##0.##;-#,##0.##;0';
       row.height = Math.max(22, 16 * Math.max(Math.ceil(r.d.length / 52), Math.ceil(r.ub.length / 24)));
     });
@@ -3779,7 +3826,8 @@ $('#muePrint').addEventListener('click', () => { if (MUE.cur) mueImprimir(MUE.cu
 $('#mueScan').addEventListener('click', () => { if (MUE.cur) openScanner('mues', ''); });
 function muesRead(text) {
   const m = MUE.cur; if (!m) return;
-  const t = String(text).trim(), it = findByScan(t);
+  const t = String(text).trim(), b0 = codLocalBase(t);
+  const it0 = findByScan(t) || (b0 ? findByScan(b0) : null), it = it0 ? (CODEMAP_get(mueCod(it0.c)) || it0) : null;   // el de compra local cae en su código normal
   let msg, cls;
   if (!it) { msg = `✕ No está en el catálogo: ${t}`; cls = 'bad'; beep(260, 1, 0.25); vib(260); }
   else {
@@ -3787,7 +3835,7 @@ function muesRead(text) {
     if (!x && m.estado === 'cerrado') { msg = `Muestreo cerrado, no se agregó: ${it.d}`; cls = 'warn'; beep(520, 2); vib([90, 70, 90]); }
     else if (!x) {
       // El muestreo no lo traía (a veces se omiten códigos): se agrega solo y se pide la cantidad
-      m.items.unshift({ c: it.c, e: 'pend', u: '', t: 0, q: null, s: stkQty(it.c), sf: STK.t || 0, k: Date.now() }); mueTouch(m); drawMueDet();
+      const r = mueSisF(m)(it.c); m.items.unshift({ c: it.c, e: 'pend', u: '', t: 0, q: null, s: r.q, sl: r.l, sf: STK.t || 0, k: Date.now() }); mueTouch(m); drawMueDet();
       msg = `Agregado al muestreo: ${it.d}`; cls = 'warn'; beep(900, 2); vib([60, 60, 60]);
       setTimeout(() => mueEsta(it.c), 150);
     }
@@ -3819,8 +3867,14 @@ function mnDrawCats() {
   $('#mnCats').innerHTML = `<button class="cat-b" data-cat="" aria-pressed="${MN.cat === ''}">Todo el catálogo <small>${IDX.length}</small></button>` +
     keys.map(c => `<button class="cat-b" data-cat="${esc(c.key)}" aria-pressed="${MN.cat === c.key}">${esc(c.label)} <small>${c.n}</small></button>`).join('');
 }
+// Códigos que lleva el muestreo: los de compra local se cuentan en su código normal (una línea por producto)
+function mnCods() {
+  const out = [], vistos = new Set();
+  mnSet().forEach(it => { const c = mueCod(it.c); if (!vistos.has(c)) { vistos.add(c); out.push(c); } });
+  return out;
+}
 function mnInfo() {
-  const n = mnSet().length;
+  const n = mnCods().length;
   $('#mnInfo').textContent = !MN.cat && !MN.q.trim() ? 'Elige una categoría o escribe lo que quieres contar.' : n > 2000 ? `Son ${n} productos: el máximo es 2000. Agrega un filtro.` : `${n} ${n === 1 ? 'producto' : 'productos'} en este muestreo`;
   if (MN.auto) $('#mnName').value = (MN.cat ? (CATS.find(c => c.key === MN.cat) || { label: MN.cat }).label : '') + (MN.q.trim() ? (MN.cat ? ' · ' : '') + MN.q.trim() : '');
 }
@@ -3837,13 +3891,14 @@ $('#mnQ').addEventListener('input', e => { MN.q = e.target.value; mnInfo(); });
 $('#mnName').addEventListener('input', () => { MN.auto = false; });
 $('#mnCats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; MN.cat = b.dataset.cat; mnDrawCats(); mnInfo(); });
 $('#mnOk').addEventListener('click', () => {
-  const its = mnSet();
+  const its = mnCods();
   if (!MN.cat && !MN.q.trim()) { $('#mnInfo').textContent = 'Elige una categoría o escribe lo que quieres contar.'; return; }
   if (!its.length) { $('#mnInfo').textContent = 'No hay productos con ese filtro.'; return; }
   if (its.length > 2000) { mnInfo(); return; }
   const id = 'M' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const m = LMUE[id] = { id, nombre: ($('#mnName').value.trim() || 'Muestreo').slice(0, 80), usuario: SES.usuario || 'OWNER', inicio: Date.now(), estado: 'abierto',
-    items: its.map(it => ({ c: it.c, e: 'pend', u: '', t: 0, q: null, s: stkQty(it.c), sf: STK.t || 0 })), sf: STK.t || 0, mod: Date.now(), dirty: true };
+    items: its.map(c => ({ c, e: 'pend', u: '', t: 0, q: null, s: null, sf: STK.t || 0 })), sf: STK.t || 0, mod: Date.now(), dirty: true };
+  const sis = mueSisF(m); m.items.forEach(x => { const r = sis(x.c); x.s = r.q; x.sl = r.l; });
   mueSaveLocal(); mueTouch(m); $('#mueNewDlg').close();
   MUE.cur = m; MUE.filt = 'pend'; MUE.show = 60; $('#mueListBox').hidden = true; $('#mueDet').hidden = false; drawMueDet(); window.scrollTo(0, 0);
   toast(`Muestreo iniciado: ${its.length} productos`);
@@ -3895,9 +3950,12 @@ $('#stkFile').addEventListener('change', async e => {
     const XL = await loadXlsx(), r = stkParse(XL, await f.arrayBuffer());
     if (!r.rows.length) throw new Error('No encontré productos con cantidad debajo de los encabezados.');
     SK.rows = r.rows; SK.nombre = f.name.replace(/\.[^.]+$/, '').slice(0, 80);
-    const set = new Set(r.rows.map(x => x.c.toUpperCase())), coinciden = IDX.reduce((n, it) => n + (set.has(String(it.c).trim().toUpperCase()) ? 1 : 0), 0);
+    const set = new Set(r.rows.map(x => x.c.toUpperCase())), catU = new Set(IDX.map(it => String(it.c).trim().toUpperCase())), conLoc = new Set();
+    r.rows.forEach(x => { const b = codLocalBase(x.c); if (b) conLoc.add(b.toUpperCase()); });   // compra local: cuenta con su código normal
+    const coinciden = IDX.reduce((n, it) => { const C = String(it.c).trim().toUpperCase(); return n + (set.has(C) || conLoc.has(C) ? 1 : 0); }, 0);
+    const fueraN = r.rows.filter(x => { const C = x.c.toUpperCase(), b = codLocalBase(x.c); return !catU.has(C) && !(b && catU.has(b.toUpperCase())); }).length;
     m.innerHTML = `<b>${r.rows.length}</b> productos · columna «${esc(r.colCant)}»` + (r.rep ? ` · ${r.rep} repetidos sumados` : '') + (r.sinCant ? ` · ${r.sinCant} filas sin cantidad` : '');
-    const omit = IDX.length - coinciden, fuera = r.rows.length - coinciden;
+    const omit = IDX.length - coinciden, fuera = fueraN;
     $('#stkPrev').innerHTML = `<p class="soft"><b>${coinciden}</b> de ${IDX.length} productos con existencia` + (omit > 0 ? ` · ${omit} no vienen en el Excel` : '') + (fuera > 0 ? ` · ${fuera} códigos no están en el catálogo` : '') + '</p>' +
       '<div class="mbox" style="max-height:30dvh;overflow-y:auto">' + r.rows.slice(0, 8).map(x => `<div class="pit"><div class="pmain"><b>${esc(x.d || x.c)}</b><small>${esc(x.c)}</small></div><span class="tag warn">${x.q}</span></div>`).join('') + '</div>' +
       (r.rows.length > 8 ? `<p class="soft">…y ${r.rows.length - 8} más</p>` : '');
