@@ -984,12 +984,6 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
       <div class="soft" id="admMovMsg" aria-live="polite" style="min-height:22px;margin-top:10px"></div>
       <div class="row"><button class="btn" id="admPrev">Ver resumen</button><button class="btn tape" id="admRun">Pasar ahora</button></div>
     </div>
-    <div id="admUbz" hidden>
-      <select class="sel" id="ubzSuc" aria-label="Sucursal" style="width:100%"></select>
-      <p class="soft" style="margin:10px 0 0"><b>Quitar ubicaciones con Z</b><br>Si trae otra separada con coma (Z3, 24E4), se queda la otra.</p>
-      <div class="soft" id="ubzMsg" aria-live="polite" style="min-height:22px;margin-top:8px;overflow-wrap:anywhere"></div>
-      <div class="row"><button class="btn tape" id="ubzGo" hidden>Quitar ubicaciones con Z</button></div>
-    </div>
     <button class="btn" id="admNo">Cerrar</button>
   </div>
 </dialog>
@@ -1339,7 +1333,7 @@ async function rawPost(body, ms = 25000) {
   finally { clearTimeout(tm); }
   try { return await r.json(); } catch (e) { throw new NetErr('Respuesta no válida del servidor'); }
 }
-const ACC_LARGAS = new Set(['pedido_ubic', 'transfer_run', 'transfer_preview', 'transfer_lista', 'drive_sync', 'organizar_fotos', 'foto_importar', 'productos_importar', 'fotos_de', 'muestreo_guardar', 'pedido_guardar', 'stock_cargar', 'stock_get', 'upload', 'ubic_quitar_z']);
+const ACC_LARGAS = new Set(['pedido_ubic', 'transfer_run', 'transfer_preview', 'transfer_lista', 'drive_sync', 'organizar_fotos', 'foto_importar', 'productos_importar', 'fotos_de', 'muestreo_guardar', 'pedido_guardar', 'stock_cargar', 'stock_get', 'upload']);
 async function apiAs(suc, action, payload = {}) {
   if (!SES) throw new Error('Sin sesión');
   const j = await rawPost({ ...payload, action, suc, usuario: SES.usuario || '', clave: SES.clave }, ACC_LARGAS.has(action) ? 120000 : 25000);
@@ -4058,8 +4052,8 @@ function openAdmin() {
   drawAdm(); $('#adminDlg').showModal(); admLoad(); admClear();
 }
 function drawAdm() {
-  $('#admTabs').innerHTML = (isMaster() ? [['usr', 'Auxiliares'], ['drv', 'Drive'], ['dte', 'Factura DTE'], ['imp', 'Subir productos'], ['ubz', 'Ubicaciones'], ['mov', 'Pasar fotos y productos']] : [['usr', 'Auxiliares'], ['drv', 'Drive'], ['dte', 'Factura DTE'], ['imp', 'Subir productos'], ['ubz', 'Ubicaciones']].concat(copiaDe().length ? [['mov', 'Copiar fotos']] : [])).map(([k, t]) => `<button class="seg-b" data-t="${k}" aria-pressed="${ADM.tab === k}">${t}</button>`).join('');
-  $('#admUsr').hidden = ADM.tab !== 'usr'; $('#admMov').hidden = ADM.tab !== 'mov'; $('#admImp').hidden = ADM.tab !== 'imp'; $('#admDrv').hidden = ADM.tab !== 'drv'; $('#admUbz').hidden = ADM.tab !== 'ubz';
+  $('#admTabs').innerHTML = (isMaster() ? [['usr', 'Auxiliares'], ['drv', 'Drive'], ['dte', 'Factura DTE'], ['imp', 'Subir productos'], ['mov', 'Pasar fotos y productos']] : [['usr', 'Auxiliares'], ['drv', 'Drive'], ['dte', 'Factura DTE'], ['imp', 'Subir productos']].concat(copiaDe().length ? [['mov', 'Copiar fotos']] : [])).map(([k, t]) => `<button class="seg-b" data-t="${k}" aria-pressed="${ADM.tab === k}">${t}</button>`).join('');
+  $('#admUsr').hidden = ADM.tab !== 'usr'; $('#admMov').hidden = ADM.tab !== 'mov'; $('#admImp').hidden = ADM.tab !== 'imp'; $('#admDrv').hidden = ADM.tab !== 'drv';
   $('#admSuc').hidden = !isMaster();
   $('#admSuc').innerHTML = SUCURSALES.map(s => `<button class="seg-b" data-s="${s.id}" aria-pressed="${s.id === ADM.suc}">${esc(s.nombre)}</button>`).join('');
   const opts = v => SUCURSALES.map(s => `<option value="${s.id}"${s.id === v ? ' selected' : ''}>${esc(s.nombre)}</option>`).join('');
@@ -4070,45 +4064,8 @@ function drawAdm() {
   $('#admMovTxt').textContent = sol ? 'Copia las fotos (y, si quieres, los productos nuevos) de la otra sucursal hacia la tuya. Lo de la otra sucursal no se modifica: solo se lee. Puedes repetirlo: solo pasa lo que falta, nunca duplica.' : 'Copia las fotos (y, si quieres, los productos nuevos) de una sucursal a la otra. Puedes repetirlo cuando agregues productos: solo pasa lo que falta, nunca duplica.';
   if (isMaster()) { const cur = $('#impSuc').value || ADM.suc; $('#impSuc').innerHTML = opts(cur) + (SUCURSALES.length > 1 ? `<option value="*"${cur === '*' ? ' selected' : ''}>Ambas sucursales (sin ubicaciones)</option>` : ''); }
   else $('#impSuc').innerHTML = `<option value="${SES.suc}" selected>${esc(sucInfo(SES.suc).nombre)}</option>`;   // el administrador solo actualiza su sucursal
-  const us = $('#ubzSuc').value || ADM.suc || SES.suc;   // Ubicaciones: la maestra elige la sucursal; el administrador, la suya
-  $('#ubzSuc').innerHTML = isMaster() ? opts(us) : `<option value="${SES.suc}" selected>${esc(sucInfo(SES.suc).nombre)}</option>`;
-  $('#ubzSuc').hidden = !isMaster() || SUCURSALES.length < 2;
 }
-$('#admTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { if (b.dataset.t === 'dte') { $('#adminDlg').close(); setView('ubi'); $('#dteDlg').showModal(); return; } ADM.tab = b.dataset.t; drawAdm(); if (ADM.tab === 'ubz') ubzLoad(); } });
-// Ubicaciones: quitar las viejas (las que tienen una Z)
-const UBZ = { n: 0, suc: '', busy: false };
-function ubzPinta(j, suc) {
-  UBZ.n = j.ubicaciones || 0; UBZ.suc = suc;
-  if (!UBZ.n) { $('#ubzMsg').textContent = 'No hay ubicaciones con Z.'; $('#ubzGo').hidden = true; return; }
-  $('#ubzMsg').innerHTML = `<b>${UBZ.n.toLocaleString('es')}</b> ${UBZ.n === 1 ? 'ubicación' : 'ubicaciones'} con Z en ${j.productos.toLocaleString('es')} ${j.productos === 1 ? 'producto' : 'productos'}` +
-    (j.sinUbicacion ? ` · ${j.sinUbicacion.toLocaleString('es')} se ${j.sinUbicacion === 1 ? 'queda' : 'quedan'} sin ubicación` : '') +
-    (j.ejemplos && j.ejemplos.length ? '<br><small>' + j.ejemplos.map(esc).join('<br>') + (UBZ.n > j.ejemplos.length ? '<br>…' : '') + '</small>' : '');
-  $('#ubzGo').hidden = false; $('#ubzGo').textContent = UBZ.n === 1 ? 'Quitar la ubicación con Z' : `Quitar las ${UBZ.n.toLocaleString('es')} ubicaciones con Z`;
-}
-async function ubzLoad() {
-  const suc = $('#ubzSuc').value || SES.suc;
-  $('#ubzGo').hidden = true; $('#ubzMsg').textContent = 'Revisando…';
-  try {
-    const j = await apiAs(suc, 'ubic_quitar_z', { ver: true });
-    if (($('#ubzSuc').value || SES.suc) !== suc) return;
-    if (!j.ok) throw new Error(j.error || 'No se pudo revisar');
-    ubzPinta(j, suc);
-  } catch (e) { $('#ubzMsg').textContent = e instanceof NetErr ? 'Sin internet' : e.message; }
-}
-$('#ubzSuc').addEventListener('change', ubzLoad);
-$('#ubzGo').addEventListener('click', async () => {
-  const suc = UBZ.suc, n = UBZ.n; if (!n || UBZ.busy) return;
-  if (!confirm(n === 1 ? '¿Quitar la ubicación con Z? No se puede deshacer.' : `¿Quitar las ${n.toLocaleString('es')} ubicaciones con Z? No se puede deshacer.`)) return;
-  UBZ.busy = true; const b = $('#ubzGo'); b.disabled = true; b.textContent = 'Quitando…';
-  try {
-    const j = await apiAs(suc, 'ubic_quitar_z');
-    if (!j.ok) throw new Error(j.error || 'No se pudo');
-    ubzPinta({ ...j, ubicaciones: 0 }, suc);
-    $('#ubzMsg').textContent = `Listo: se ${j.ubicaciones === 1 ? 'quitó 1 ubicación' : 'quitaron ' + j.ubicaciones.toLocaleString('es') + ' ubicaciones'} con Z.`;
-    if (suc === SES.suc) sync();   // el catálogo se pone al día
-  } catch (e) { $('#ubzMsg').textContent = e instanceof NetErr ? 'Sin internet. Revisa de nuevo en un momento.' : e.message; b.hidden = false; b.textContent = n === 1 ? 'Quitar la ubicación con Z' : `Quitar las ${n.toLocaleString('es')} ubicaciones con Z`; }
-  finally { UBZ.busy = false; b.disabled = false; }
-});
+$('#admTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { if (b.dataset.t === 'dte') { $('#adminDlg').close(); setView('ubi'); $('#dteDlg').showModal(); return; } ADM.tab = b.dataset.t; drawAdm(); } });
 $('#admSuc').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) { ADM.suc = b.dataset.s; drawAdm(); admLoad(); admClear(); } });
 $('#admO').addEventListener('change', e => { ADM.o = e.target.value; });
 $('#admD').addEventListener('change', e => { ADM.d = e.target.value; });
@@ -4768,9 +4725,10 @@ function pedLoadCache() { try { const c = JSON.parse(localStorage.getItem(pedKey
 function pedSaveCache() { try { localStorage.setItem(pedKey(), JSON.stringify({ list: PED.list, sent: PED.sent, det: PED.det })); } catch (e) {} }
 const pedDestTxt = d => d === '*' ? 'Todos los auxiliares' : (d || []).join(', ');
 const PRIO = { verde: 0, rojo: 1, '': 2 };
-// El administrador, mientras arma el pedido, ve lo último que agregó ARRIBA (para poner la cantidad rápido)
+// El administrador, mientras arma el pedido, ve lo último que agregó ARRIBA (para poner la cantidad rápido).
+// Cuando ya tiene cantidad y agrega otro, ese pasa a su grupo. Todo va por color y luego por código (todos los CAP juntos).
 const pedVista = (items, adm) => adm ? items.filter(x => x.nuevo).sort((a, b) => b.nuevo - a.nuevo).concat(pedSorted(items.filter(x => !x.nuevo))) : pedSorted(items);
-const pedSorted = items => items.map((x, i) => [x, i]).sort((a, b) => (PRIO[a[0].col || ''] - PRIO[b[0].col || '']) || (a[1] - b[1])).map(x => x[0]);
+const pedSorted = items => items.map((x, i) => [x, i]).sort((a, b) => (PRIO[a[0].col || ''] - PRIO[b[0].col || '']) || cmpNat(String(a[0].c), String(b[0].c)) || (a[1] - b[1])).map(x => x[0]);
 function pedTab() { pedNext = Date.now() + PED_SEG * 1000; $('#pedNew').hidden = !isAdmin(); $('#pedXls').hidden = !isAdmin(); showPedList(); drawPedList(); pedLoadRemote(); }
 function showPedList() { PED.cur = null; $('#pedListBox').hidden = false; $('#pedDet').hidden = true; }
 async function pedLoadRemote() {
@@ -5153,6 +5111,7 @@ $('#pedSug').addEventListener('click', e => {
   const b = e.target.closest('[data-padd]'), p = PED.cur; if (!b || !p) return;
   const it = IDX[+b.dataset.padd]; if (!it) return;
   if (p.items.some(x => x.c === it.c)) { toast('Ya está en el pedido', 2500); return; }
+  p.items.forEach(x => { if (x.nuevo && x.q != null) delete x.nuevo; });   // los que ya tienen cantidad se van a su grupo
   p.items.unshift({ c: it.c, d: it.d, q: null, col: '', h: false, sel: false, nuevo: Date.now() }); p.dirty = true;
   $('#pedFind').value = ''; $('#pedSug').innerHTML = ''; drawPedDet(); $('#pedFind').focus();
 });
@@ -5209,9 +5168,9 @@ async function pedSend(estadoNuevo) {
   const est = estadoNuevo || p.estado;
   const b = $('#pedSave'); b.disabled = true; pedBusy = true;
   try {
-    const j = await apiReintenta('pedido_guardar', { destSuc: p.destSuc || undefined, id: p.id, titulo: p.titulo, nota: p.nota, dest: p.dest, estado: est, items: p.items.map(x => ({ c: x.c, d: x.d, q: x.q, col: x.col || '' })) });
+    const j = await apiReintenta('pedido_guardar', { destSuc: p.destSuc || undefined, id: p.id, titulo: p.titulo, nota: p.nota, dest: p.dest, estado: est, items: pedSorted(p.items).map(x => ({ c: x.c, d: x.d, q: x.q, col: x.col || '' })) });
     if (!j.ok) throw new Error(j.error || 'Error');
-    p.items.forEach(x => { delete x.nuevo; });
+    p.items.forEach(x => { delete x.nuevo; }); p.items = pedSorted(p.items);
     p.estado = est; const eraNuevo = p.isNew; p.isNew = false; p.dirty = false; if (p.destSuc) { PED.vista = 'env'; pedLoadRemote(); } else if (eraNuevo) PED.vista = 'local';
     PED.det[p.id] = JSON.parse(JSON.stringify({ ...p, items: p.items.map(({ sel, ...r }) => r) })); pedSaveCache();
     toast(estadoNuevo ? (est === 'cerrado' ? 'Pedido cerrado' : 'Pedido reabierto') : 'Pedido enviado' + (p.destSuc ? ' a ' + sucInfo(p.destSuc).nombre : '') + (j.avisoHecho ? (j.avisados ? (j.avisosOk === j.avisados ? ` · aviso mandado a ${j.avisados} ${j.avisados === 1 ? 'celular' : 'celulares'}` : ` · el aviso falló (${(j.avisosError || [])[0] || 'error'})`) : ' · nadie tiene activados los avisos todavía') : ''), j.avisoHecho ? 5500 : 2600); await pedLoadRemote(); drawPedDet();
