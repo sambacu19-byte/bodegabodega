@@ -337,6 +337,12 @@ body.locked header.mast,body.locked #catTools,body.locked main{display:none}
 .ubst{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tag.warn{background:rgba(245,158,11,.16);color:#fbbf24}
 .scan-msg.ok{color:#4ade80}.scan-msg.warn{color:#fbbf24}.scan-msg.bad{color:var(--bad)}
+.scan-msg.chico{font-size:12.5px;line-height:1.35;padding-top:10px}   /* muestreo: mensaje más pequeño */
+.scan-msg .scc{white-space:nowrap}
+#qtySub.chico{font-size:13px!important;line-height:1.4}
+#qtySub .qcod{white-space:nowrap;color:var(--ink)}
+#qtySub .qcod b{font-weight:800}
+.scan-msg .scc b{font-weight:800}
 .scan-ctx{padding:12px 18px 0;font:600 13px var(--mono);color:var(--violet-hi)}
 .imp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .imp-item{display:flex;flex-direction:column;gap:8px}
@@ -389,6 +395,8 @@ body.locked header.mast,body.locked #catTools,body.locked main{display:none}
 .mit b{display:block;font-weight:700;font-size:14.5px}
 .mit .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .mit .bins{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.mit small.mcod b{display:inline;font-size:inherit;color:var(--ink);font-weight:700}
+.vwhen{display:block;margin-top:5px;color:var(--mute);font-size:11.5px;letter-spacing:.01em}
 /* Muestreo: productos con existencia 0 en el sistema, en rojo */
 .mit.cero{background:rgba(255,107,138,.10);box-shadow:inset 3px 0 0 var(--bad)}
 .mbox{margin:14px 0 40px;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden}
@@ -428,6 +436,7 @@ body.locked header.mast,body.locked #catTools,body.locked main{display:none}
 #printArea.mue table.mt td.q{min-width:10mm;font-weight:700}
 #printArea.mue table.mt td.d{min-width:7mm;font-weight:700}
 #printArea.mue table.mt td.cod{font-size:8pt}
+#printArea.mue table.mt td.cod b{font-weight:700}
 #printArea.mue table.mt td small{display:block;font-size:6.6pt;font-weight:400;line-height:1.1;color:#000}
 #printArea.mue table.mt tr{break-inside:avoid;page-break-inside:avoid}
 #printArea.mue table.mt tr.cero td{background:#fbd5d5;color:#9f0000}   /* existencia 0 en el sistema */
@@ -975,6 +984,12 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
       <div class="soft" id="admMovMsg" aria-live="polite" style="min-height:22px;margin-top:10px"></div>
       <div class="row"><button class="btn" id="admPrev">Ver resumen</button><button class="btn tape" id="admRun">Pasar ahora</button></div>
     </div>
+    <div id="admUbz" hidden>
+      <select class="sel" id="ubzSuc" aria-label="Sucursal" style="width:100%"></select>
+      <p class="soft" style="margin:10px 0 0"><b>Quitar ubicaciones con Z</b><br>Si trae otra separada con coma (Z3, 24E4), se queda la otra.</p>
+      <div class="soft" id="ubzMsg" aria-live="polite" style="min-height:22px;margin-top:8px;overflow-wrap:anywhere"></div>
+      <div class="row"><button class="btn tape" id="ubzGo" hidden>Quitar ubicaciones con Z</button></div>
+    </div>
     <button class="btn" id="admNo">Cerrar</button>
   </div>
 </dialog>
@@ -990,6 +1005,7 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
       <h2 id="vTitle"></h2>
       <p class="code" id="vCode" style="margin:0"></p>
       <div class="locline"><span id="vLoc"></span><button class="mini" id="vLocEdit" hidden>Ubicaciones</button></div>
+      <small class="vwhen" id="vWhen" hidden></small>
       <button class="btn" id="vShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg><span>Compartir</span></button>
       <div class="editor" id="vEditor" hidden>
         <p id="vCount"></p>
@@ -1216,8 +1232,8 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
 /* =====================================================================
    CONFIGURACIÓN: pega aquí la URL de tu Apps Script (termina en /exec)
    ===================================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbw_FbAGt4kjnsh8VD1NPm8aVTU84lMseXonCenMG3lUZL0g_qh1Wfs6Iawj4fg3T84-/exec';
-const SERVER_MIN = 41;   // versión mínima de Code.gs que necesita esta web
+const API_URL = 'https://script.google.com/macros/s/AKfycbyaSf26225_SSXPc0DzzyEu9z6ZNoVvaLuXJMC9FpAxqRbJxuP7c7_XkXRgbEXybQ/exec';
+const SERVER_MIN = 42;   // versión mínima de Code.gs que necesita esta web
 /* Botón «atrás» del teléfono: cierra la ventana que está abierta en vez de salirse de la app. */
 const ATRAS = { pila: [], armado: false, saltar: 0 };
 (() => {
@@ -1323,7 +1339,7 @@ async function rawPost(body, ms = 25000) {
   finally { clearTimeout(tm); }
   try { return await r.json(); } catch (e) { throw new NetErr('Respuesta no válida del servidor'); }
 }
-const ACC_LARGAS = new Set(['pedido_ubic', 'transfer_run', 'transfer_preview', 'transfer_lista', 'drive_sync', 'organizar_fotos', 'foto_importar', 'productos_importar', 'fotos_de', 'muestreo_guardar', 'pedido_guardar', 'stock_cargar', 'stock_get', 'upload']);
+const ACC_LARGAS = new Set(['pedido_ubic', 'transfer_run', 'transfer_preview', 'transfer_lista', 'drive_sync', 'organizar_fotos', 'foto_importar', 'productos_importar', 'fotos_de', 'muestreo_guardar', 'pedido_guardar', 'stock_cargar', 'stock_get', 'upload', 'ubic_quitar_z']);
 async function apiAs(suc, action, payload = {}) {
   if (!SES) throw new Error('Sin sesión');
   const j = await rawPost({ ...payload, action, suc, usuario: SES.usuario || '', clave: SES.clave }, ACC_LARGAS.has(action) ? 120000 : 25000);
@@ -1862,6 +1878,8 @@ function drawViewer() {
   $('#vImp').hidden = !((isMaster() ? SUCURSALES.length > 1 : copiaDe().length) && f.length < MAX_FOTOS);
   $('#vLoc').innerHTML = (cur.ubs || []).length ? cur.ubs.slice().reverse().map((x, k) => `<span class="lc"><span class="bin${k ? ' old' : ''}" title="${k ? 'Ubicación anterior' : 'Última ubicación'}">${esc(x.u)}${qTag(x)}</span>${cpBtn(x.u, 'u|' + cur.c + '|' + x.u, 'sm')}</span>`).join(' ') : (EDIT ? '<span class="bin none">Sin ubicación</span>' : '');
   $('#vLocEdit').hidden = !EDIT;
+  const ul = (cur.ubs || [])[(cur.ubs || []).length - 1], dt = ul && ul.t ? new Date(ul.t) : null, hay = !!dt && !isNaN(dt) && !isVentas();
+  $('#vWhen').hidden = !hay; if (hay) $('#vWhen').textContent = 'Ubicación guardada: ' + stkCorta(dt.getTime());
 }
 $('#vBig').addEventListener('click', e => {
   const f = fotosDe(cur); if (f.length < 2) return;
@@ -2065,6 +2083,10 @@ $('#camFlip').addEventListener('click', camSiguiente);
 $('#camClose').addEventListener('click', () => $('#camDlg').close());
 $('#camDlg').addEventListener('close', stopCam);
 
+// Código del producto con lo que más se busca en negrita: los últimos 3 números y las letras del final (KBF-HYEL19-003<b>381N</b>)
+const codPartes = c => { const s = String(c == null ? '' : c), m = s.match(/^(.*?)(\d{1,3})(\D*)$/); return m ? [m[1], m[2] + m[3]] : [s, '']; };
+const codNeg = c => { const [a, b] = codPartes(c); return esc(a) + (b ? '<b>' + esc(b) + '</b>' : ''); };
+
 /* ---------- Ubicaciones del producto (varias; la última es la principal) ---------- */
 let locItem = null;
 const fmtWhen = x => { if (!x.t) return 'Ubicación original'; const d = new Date(x.t); return isNaN(d) ? '' : `${fFecha(d)} · ${fHora(d)}`; };
@@ -2099,7 +2121,9 @@ function localQty(it, u, q) { setLocs(it, (it.ubs || []).map(x => [x.u, x.t || '
 // Pregunta cuántas piezas hay. Devuelve {q:número}, {q:null} (sin cantidad) o null (cancelar)
 function askQty(titulo, sub, valor, obligatoria, opts) {
   return new Promise(res => {
-    const d = $('#qtyDlg'); $('#qtyTitle').textContent = titulo; $('#qtySub').textContent = sub || '';
+    const d = $('#qtyDlg'); $('#qtyTitle').textContent = titulo;
+    if (opts && opts.subHtml) $('#qtySub').innerHTML = opts.subHtml; else $('#qtySub').textContent = sub || '';
+    $('#qtySub').classList.toggle('chico', !!(opts && opts.subHtml));   // muestreo: descripción, código y ubicación, en letra más pequeña
     const inp = $('#qtyIn'); inp.value = valor != null ? valor : ''; let fin = false;
     const done = v => { if (fin) return; fin = true; d.close(); res(v); };
     $('#qtySkip').hidden = !!obligatoria;
@@ -3689,7 +3713,7 @@ function drawMueDet() {
     const acts = x.e !== 'ok'
       ? `<button class="mb ok" data-mq="${esc(x.c)}">Poner cantidad</button><button class="mini" data-ml="${esc(x.c)}">Cambiar ubicación</button>`
       : `<span class="tag good">${x.q != null ? x.q + ' PCS' : 'Contado'}</span><button class="mini" data-mq="${esc(x.c)}">Cambiar</button><button class="mini" data-ml="${esc(x.c)}">Cambiar ubicación</button><button class="mini" data-me="pend" data-c="${esc(x.c)}">Deshacer</button>`;
-    return `<div class="mit${cero ? ' cero' : ''}"><div><b>${esc(it ? it.d : x.c)}</b><small>${esc(x.c)}${lo ? ' + ' + esc(lo.cods.join(' + ')) : ''}</small><div class="bins">${sis}${dif}${bins}</div></div><div class="acts">${acts}</div></div>`;
+    return `<div class="mit${cero ? ' cero' : ''}"><div><b>${esc(it ? it.d : x.c)}</b><small class="mcod">${codNeg(x.c)}${lo ? ' + ' + esc(lo.cods.join(' + ')) : ''}</small><div class="bins">${sis}${dif}${bins}</div></div><div class="acts">${acts}</div></div>`;
   }).join('') + '</div>' : `<div class="empty-state"><h2>${MUE.filt === 'pend' ? (s.total ? '¡No quedan pendientes!' : 'Muestreo vacío') : 'Nada por aquí'}</h2></div>`;
   $('#mueMore').hidden = list.length <= MUE.show;
 }
@@ -3711,6 +3735,7 @@ async function mueEsta(c, editar) {
   const it = CODEMAP_get(c);
   const a = await askQty('¿Cuántas hay?', (it ? it.d : c) + (it && it.u ? ' · ' + it.u : ''), x.q, true, it ? {
     it,
+    subHtml: `${esc(it.d)} · <span class="qcod">${codNeg(c)}</span>${it.u ? ' · ' + esc(it.u) : ''}`,
     add: (u, q) => locAddFor(it, u, q),
     del: u => locDelFor(it, u),
     commit: async pend => {
@@ -3784,7 +3809,7 @@ function mueImprimir(m) {
   a.innerHTML = `<div class="mw"><div class="mh"><h1>${esc(d.title)}</h1><p class="mm">${esc(d.l1)}<br>${esc(d.l2)}</p></div>
     <table class="mt">
     <thead><tr><th>CODIGO</th><th class="d1">DESCRIPCION</th><th class="ub">UBICACION</th><th class="n">CANTIDAD<br>SISTEMA</th><th class="f">FECHA</th><th class="n">CONTEO</th><th class="n">DIF.</th></tr></thead><tbody>` +
-    d.rows.map(r => `<tr${r.cero ? ' class="cero"' : ''}><td class="cod">${esc(r.c)}${r.c2 ? `<small>+ ${esc(r.c2)}</small>` : ''}</td><td class="d1">${esc(r.d)}</td><td class="ub">${ubs(r.ub)}</td><td class="c n">${r.s === null ? '' : r.s}${r.sd ? `<small>${esc(r.sd)}</small>` : ''}</td><td class="f"></td>` +
+    d.rows.map(r => `<tr${r.cero ? ' class="cero"' : ''}><td class="cod">${codNeg(r.c)}${r.c2 ? `<small>+ ${esc(r.c2)}</small>` : ''}</td><td class="d1">${esc(r.d)}</td><td class="ub">${ubs(r.ub)}</td><td class="c n">${r.s === null ? '' : r.s}${r.sd ? `<small>${esc(r.sd)}</small>` : ''}</td><td class="f"></td>` +
       `<td class="q n">${r.ok ? (r.q !== null ? r.q : '✓') : ''}</td>` +
       `<td class="d n">${r.dif === null ? '' : (r.dif > 0 ? '+' : '') + r.dif}</td></tr>`).join('') +
     `</tbody><tfoot><tr><td colspan="3" class="n">TOTAL</td><td class="c n">${d.ult ? d.pzSis : ''}</td><td></td><td class="q n">${d.pzCont}</td><td></td></tr></tfoot></table>
@@ -3816,7 +3841,7 @@ async function mueExcel(m) {
     const un = t => String(t == null ? '' : t).split('\n').reduce((a, l) => Math.max(a, [...l].reduce((w, ch) => w + (/[MW#%]/.test(ch) ? 1.2 : /[A-ZÑÁÉÍÓÚÜ]/.test(ch) ? .95 : /[0-9]/.test(ch) ? .85 : /[a-zñáéíóúü]/.test(ch) ? .8 : /\s/.test(ch) ? .45 : .55), 0)), 0);
     const col = (k, f) => d.rows.reduce((a, r) => Math.max(a, un(f(r))), un(COLS[k]));
     const lim = (v, a, b) => Math.ceil(Math.min(b, Math.max(a, v)));
-    const W = [lim(col(0, r => r.c2 ? r.c + '\n+ ' + r.c2 : r.c) * 1.05 + 2, 8, 30), lim(col(1, r => r.d) + 2, 14, 70), lim(col(2, r => r.ub) + 2, 10, 28),
+    const W = [lim(col(0, r => r.c2 ? r.c + '\n+ ' + r.c2 : r.c) * 1.1 + 2, 8, 30), lim(col(1, r => r.d) + 2, 14, 70), lim(col(2, r => r.ub) + 2, 10, 28),
       lim(col(3, r => r.s) + 2, 9, 14), 11, lim(col(5, r => r.ok ? (r.q !== null ? r.q : 'Contado') : '') + 2, 8, 12), lim(col(6, r => r.dif === null ? '' : '+' + r.dif) + 2, 6, 10)];
     ws.columns = W.map(w => ({ width: w }));
     const box = { top: thin, left: thin, bottom: thin, right: thin };
@@ -3830,7 +3855,9 @@ async function mueExcel(m) {
     // Filas. La FECHA queda vacía: la escribe a mano el auxiliar.
     d.rows.forEach((r, i) => {
       const rn = HR + 1 + i, row = ws.getRow(rn);
-      const vals = [r.c2 ? r.c + '\n+ ' + r.c2 : r.c, r.d, r.ub, r.s === null ? null : r.s, null, r.ok ? (r.q !== null ? r.q : 'Contado') : null, { formula: `IF(AND(ISNUMBER(D${rn}),ISNUMBER(F${rn})),F${rn}-D${rn},"")`, result: r.dif === null ? '' : r.dif }];
+      const [c0, c1] = codPartes(r.c), fx = b => ({ name: FN, size: FS, bold: b, ...(r.cero ? { color: { argb: 'FF9F0000' } } : {}) });
+      const codR = { richText: [c0 ? { text: c0, font: fx(false) } : null, c1 ? { text: c1, font: fx(true) } : null, r.c2 ? { text: '\n+ ' + r.c2, font: fx(false) } : null].filter(Boolean) };   // últimos 3 números y letras del final en negrita
+      const vals = [codR, r.d, r.ub, r.s === null ? null : r.s, null, r.ok ? (r.q !== null ? r.q : 'Contado') : null, { formula: `IF(AND(ISNUMBER(D${rn}),ISNUMBER(F${rn})),F${rn}-D${rn},"")`, result: r.dif === null ? '' : r.dif }];
       vals.forEach((v, k) => {
         const c = row.getCell(k + 1); if (v !== null) c.value = v;
         c.border = box; c.font = { name: FN, size: FS, bold: k >= 5 };
@@ -3865,20 +3892,21 @@ function muesRead(text) {
   const t = String(text).trim(), b0 = codLocalBase(t);
   const it0 = findByScan(t) || (b0 ? findByScan(b0) : null), it = it0 ? (CODEMAP_get(mueCod(it0.c)) || it0) : null;   // el de compra local cae en su código normal
   let msg, cls;
-  if (!it) { msg = `✕ No está en el catálogo: ${t}`; cls = 'bad'; beep(260, 1, 0.25); vib(260); }
+  const quien = it ? `${esc(it.d)} · <span class="scc">${codNeg(it.c)}</span>` : '';   // descripción y código
+  if (!it) { msg = `✕ No está en el catálogo: ${esc(t)}`; cls = 'bad'; beep(260, 1, 0.25); vib(260); }
   else {
     let x = m.items.find(y => y.c === it.c);
-    if (!x && m.estado === 'cerrado') { msg = `Muestreo cerrado, no se agregó: ${it.d}`; cls = 'warn'; beep(520, 2); vib([90, 70, 90]); }
+    if (!x && m.estado === 'cerrado') { msg = `Muestreo cerrado, no se agregó: ${quien}`; cls = 'warn'; beep(520, 2); vib([90, 70, 90]); }
     else if (!x) {
       // El muestreo no lo traía (a veces se omiten códigos): se agrega solo y se pide la cantidad
       const r = mueSisF(m)(it.c); m.items.unshift({ c: it.c, e: 'pend', u: '', t: 0, q: null, s: r.q, sl: r.l, sf: STK.t || 0, k: Date.now() }); mueTouch(m); drawMueDet();
-      msg = `Agregado al muestreo: ${it.d}`; cls = 'warn'; beep(900, 2); vib([60, 60, 60]);
+      msg = `Agregado al muestreo: ${quien}`; cls = 'warn'; beep(900, 2); vib([60, 60, 60]);
       setTimeout(() => mueEsta(it.c), 150);
     }
-    else if (x.e === 'ok') { msg = `ℹ Ya estaba marcado: ${it.d}`; cls = 'warn'; beep(700, 1); vib(60); }
-    else { msg = `✓ Escribe la cantidad: ${it.d}`; cls = 'ok'; beep(1100, 1); vib(70); setTimeout(() => mueEsta(it.c), 150); }
+    else if (x.e === 'ok') { msg = `ℹ Ya estaba marcado: ${quien}`; cls = 'warn'; beep(700, 1); vib(60); }
+    else { msg = `✓ Escribe la cantidad: ${quien}`; cls = 'ok'; beep(1100, 1); vib(70); setTimeout(() => mueEsta(it.c), 150); }
   }
-  $('#scMsg').textContent = msg; $('#scMsg').className = 'scan-msg ' + cls;
+  $('#scMsg').innerHTML = msg; $('#scMsg').className = 'scan-msg chico ' + cls;
   const s = mueStats(m); $('#scCtx').textContent = `Muestreo: ${m.nombre} · Contados ${s.ok} de ${s.total}`;
 }
 $('#scanDlg').addEventListener('close', () => { if (MUE.cur && !$('#mueDet').hidden) drawMueDet(); });
@@ -4030,8 +4058,8 @@ function openAdmin() {
   drawAdm(); $('#adminDlg').showModal(); admLoad(); admClear();
 }
 function drawAdm() {
-  $('#admTabs').innerHTML = (isMaster() ? [['usr', 'Auxiliares'], ['drv', 'Drive'], ['dte', 'Factura DTE'], ['imp', 'Subir productos'], ['mov', 'Pasar fotos y productos']] : [['usr', 'Auxiliares'], ['drv', 'Drive'], ['dte', 'Factura DTE'], ['imp', 'Subir productos']].concat(copiaDe().length ? [['mov', 'Copiar fotos']] : [])).map(([k, t]) => `<button class="seg-b" data-t="${k}" aria-pressed="${ADM.tab === k}">${t}</button>`).join('');
-  $('#admUsr').hidden = ADM.tab !== 'usr'; $('#admMov').hidden = ADM.tab !== 'mov'; $('#admImp').hidden = ADM.tab !== 'imp'; $('#admDrv').hidden = ADM.tab !== 'drv';
+  $('#admTabs').innerHTML = (isMaster() ? [['usr', 'Auxiliares'], ['drv', 'Drive'], ['dte', 'Factura DTE'], ['imp', 'Subir productos'], ['ubz', 'Ubicaciones'], ['mov', 'Pasar fotos y productos']] : [['usr', 'Auxiliares'], ['drv', 'Drive'], ['dte', 'Factura DTE'], ['imp', 'Subir productos'], ['ubz', 'Ubicaciones']].concat(copiaDe().length ? [['mov', 'Copiar fotos']] : [])).map(([k, t]) => `<button class="seg-b" data-t="${k}" aria-pressed="${ADM.tab === k}">${t}</button>`).join('');
+  $('#admUsr').hidden = ADM.tab !== 'usr'; $('#admMov').hidden = ADM.tab !== 'mov'; $('#admImp').hidden = ADM.tab !== 'imp'; $('#admDrv').hidden = ADM.tab !== 'drv'; $('#admUbz').hidden = ADM.tab !== 'ubz';
   $('#admSuc').hidden = !isMaster();
   $('#admSuc').innerHTML = SUCURSALES.map(s => `<button class="seg-b" data-s="${s.id}" aria-pressed="${s.id === ADM.suc}">${esc(s.nombre)}</button>`).join('');
   const opts = v => SUCURSALES.map(s => `<option value="${s.id}"${s.id === v ? ' selected' : ''}>${esc(s.nombre)}</option>`).join('');
@@ -4042,8 +4070,45 @@ function drawAdm() {
   $('#admMovTxt').textContent = sol ? 'Copia las fotos (y, si quieres, los productos nuevos) de la otra sucursal hacia la tuya. Lo de la otra sucursal no se modifica: solo se lee. Puedes repetirlo: solo pasa lo que falta, nunca duplica.' : 'Copia las fotos (y, si quieres, los productos nuevos) de una sucursal a la otra. Puedes repetirlo cuando agregues productos: solo pasa lo que falta, nunca duplica.';
   if (isMaster()) { const cur = $('#impSuc').value || ADM.suc; $('#impSuc').innerHTML = opts(cur) + (SUCURSALES.length > 1 ? `<option value="*"${cur === '*' ? ' selected' : ''}>Ambas sucursales (sin ubicaciones)</option>` : ''); }
   else $('#impSuc').innerHTML = `<option value="${SES.suc}" selected>${esc(sucInfo(SES.suc).nombre)}</option>`;   // el administrador solo actualiza su sucursal
+  const us = $('#ubzSuc').value || ADM.suc || SES.suc;   // Ubicaciones: la maestra elige la sucursal; el administrador, la suya
+  $('#ubzSuc').innerHTML = isMaster() ? opts(us) : `<option value="${SES.suc}" selected>${esc(sucInfo(SES.suc).nombre)}</option>`;
+  $('#ubzSuc').hidden = !isMaster() || SUCURSALES.length < 2;
 }
-$('#admTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { if (b.dataset.t === 'dte') { $('#adminDlg').close(); setView('ubi'); $('#dteDlg').showModal(); return; } ADM.tab = b.dataset.t; drawAdm(); } });
+$('#admTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { if (b.dataset.t === 'dte') { $('#adminDlg').close(); setView('ubi'); $('#dteDlg').showModal(); return; } ADM.tab = b.dataset.t; drawAdm(); if (ADM.tab === 'ubz') ubzLoad(); } });
+// Ubicaciones: quitar las viejas (las que tienen una Z)
+const UBZ = { n: 0, suc: '', busy: false };
+function ubzPinta(j, suc) {
+  UBZ.n = j.ubicaciones || 0; UBZ.suc = suc;
+  if (!UBZ.n) { $('#ubzMsg').textContent = 'No hay ubicaciones con Z.'; $('#ubzGo').hidden = true; return; }
+  $('#ubzMsg').innerHTML = `<b>${UBZ.n.toLocaleString('es')}</b> ${UBZ.n === 1 ? 'ubicación' : 'ubicaciones'} con Z en ${j.productos.toLocaleString('es')} ${j.productos === 1 ? 'producto' : 'productos'}` +
+    (j.sinUbicacion ? ` · ${j.sinUbicacion.toLocaleString('es')} se ${j.sinUbicacion === 1 ? 'queda' : 'quedan'} sin ubicación` : '') +
+    (j.ejemplos && j.ejemplos.length ? '<br><small>' + j.ejemplos.map(esc).join('<br>') + (UBZ.n > j.ejemplos.length ? '<br>…' : '') + '</small>' : '');
+  $('#ubzGo').hidden = false; $('#ubzGo').textContent = UBZ.n === 1 ? 'Quitar la ubicación con Z' : `Quitar las ${UBZ.n.toLocaleString('es')} ubicaciones con Z`;
+}
+async function ubzLoad() {
+  const suc = $('#ubzSuc').value || SES.suc;
+  $('#ubzGo').hidden = true; $('#ubzMsg').textContent = 'Revisando…';
+  try {
+    const j = await apiAs(suc, 'ubic_quitar_z', { ver: true });
+    if (($('#ubzSuc').value || SES.suc) !== suc) return;
+    if (!j.ok) throw new Error(j.error || 'No se pudo revisar');
+    ubzPinta(j, suc);
+  } catch (e) { $('#ubzMsg').textContent = e instanceof NetErr ? 'Sin internet' : e.message; }
+}
+$('#ubzSuc').addEventListener('change', ubzLoad);
+$('#ubzGo').addEventListener('click', async () => {
+  const suc = UBZ.suc, n = UBZ.n; if (!n || UBZ.busy) return;
+  if (!confirm(n === 1 ? '¿Quitar la ubicación con Z? No se puede deshacer.' : `¿Quitar las ${n.toLocaleString('es')} ubicaciones con Z? No se puede deshacer.`)) return;
+  UBZ.busy = true; const b = $('#ubzGo'); b.disabled = true; b.textContent = 'Quitando…';
+  try {
+    const j = await apiAs(suc, 'ubic_quitar_z');
+    if (!j.ok) throw new Error(j.error || 'No se pudo');
+    ubzPinta({ ...j, ubicaciones: 0 }, suc);
+    $('#ubzMsg').textContent = `Listo: se ${j.ubicaciones === 1 ? 'quitó 1 ubicación' : 'quitaron ' + j.ubicaciones.toLocaleString('es') + ' ubicaciones'} con Z.`;
+    if (suc === SES.suc) sync();   // el catálogo se pone al día
+  } catch (e) { $('#ubzMsg').textContent = e instanceof NetErr ? 'Sin internet. Revisa de nuevo en un momento.' : e.message; b.hidden = false; b.textContent = n === 1 ? 'Quitar la ubicación con Z' : `Quitar las ${n.toLocaleString('es')} ubicaciones con Z`; }
+  finally { UBZ.busy = false; b.disabled = false; }
+});
 $('#admSuc').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) { ADM.suc = b.dataset.s; drawAdm(); admLoad(); admClear(); } });
 $('#admO').addEventListener('change', e => { ADM.o = e.target.value; });
 $('#admD').addEventListener('change', e => { ADM.d = e.target.value; });
