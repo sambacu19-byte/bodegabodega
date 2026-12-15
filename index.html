@@ -26,6 +26,7 @@
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:150px}
+html,body{overscroll-behavior-y:contain}   /* jalar hacia abajo no recarga la página (te sacaba del muestreo) */
 body{background:var(--bg);
   color:var(--ink);font:400 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
 button,input,select{font:inherit;color:inherit}
@@ -175,7 +176,8 @@ dialog#lbDlg{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0}
 .nav:hover,.x:hover{background:var(--violet);border-color:var(--violet)}
 .nav.prev{left:12px}.nav.next{right:12px}
 .thumbs{display:flex;gap:8px;overflow-x:auto;padding:12px}
-.thumbs button{flex:none;width:68px;height:68px;border:2px solid transparent;border-radius:14px;overflow:hidden;padding:0;background:var(--surface)}
+.thumbs button{flex:none;width:68px;height:68px;border:2px solid transparent;border-radius:14px;overflow:hidden;padding:0;background:var(--surface);position:relative}
+.thumbs .pri{position:absolute;left:0;right:0;bottom:0;font:700 10px/16px var(--sans);text-align:center;color:var(--ink);background:rgba(13,10,24,.8)}
 .thumbs button[aria-current="true"]{border-color:var(--violet)}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .side{padding:26px 24px 24px;display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -443,6 +445,19 @@ body.locked header.mast,body.locked #catTools,body.locked main{display:none}
 #printArea.mue table.mt tfoot{display:table-row-group}
 #printArea.mue table.mt tfoot td{font-weight:700;border-top:1pt solid #000}
 #printArea.mue .mfoot{margin-top:3px;color:#000;font-size:6.8pt;text-align:right}
+/* Etiqueta del producto: blanca, letra negra angosta y código de barras */
+.etq{width:76mm;height:76mm;background:#fff;color:#000;padding:2.4mm 2.8mm 1.6mm;display:flex;flex-direction:column;overflow:hidden;font-family:Arial,'Helvetica Neue',Helvetica,Roboto,sans-serif;line-height:1.02;text-transform:uppercase}
+.etq .et{flex:1;min-height:0;overflow:hidden}
+.etq .ex{width:128%;height:100%;display:flex;flex-direction:column;transform:scaleX(.78);transform-origin:0 0;overflow:hidden;overflow-wrap:anywhere}
+.etq .ep{font-weight:700}
+.etq .ev{font-weight:900;font-size:1.22em;margin-top:.06em}
+.etq .ey{display:flex;justify-content:space-between;align-items:baseline;gap:4mm;font-size:.72em;margin-top:auto;padding-top:.22em}
+.etq .eq{font-size:.72em;margin-right:1em}
+.etq .eb{flex:none;display:flex;flex-direction:column;align-items:center}
+.etq .eb svg{display:block}
+.etq .ec{font-size:var(--fc);margin-top:.7mm;letter-spacing:.02em;white-space:nowrap;text-transform:none}
+.etq .ef{align-self:stretch;display:flex;justify-content:space-between;font-size:var(--ff);margin-top:.6mm;white-space:nowrap}
+.etq .esb{font-size:var(--fc);text-transform:none;text-align:center;padding:2mm 0}
 #printArea.medir{display:block!important;position:absolute!important;left:-10000px!important;top:0!important;visibility:hidden!important}
 /* Teléfonos angostos: nada debe salirse de la pantalla */
 body{overflow-x:hidden}
@@ -485,6 +500,7 @@ body{overflow-x:hidden}
 .pedtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .pedact{margin-top:14px;flex-wrap:wrap}
 @media print{
+  :root{color-scheme:light}   /* con el tema oscuro, Chrome pintaba de gris oscuro los márgenes de la hoja */
   html,body{background:#fff!important}
   body.printing>*:not(#printArea){display:none!important}
   body.printing #printArea{display:block;color:#000;background:#fff;font-family:Arial,Helvetica,sans-serif}
@@ -499,8 +515,12 @@ body{overflow-x:hidden}
   #printArea tr.hecho td{color:#777;text-decoration:line-through}
   #printArea tr{break-inside:avoid}
   #printArea,#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.printing #printArea.etqs{padding:0!important;margin:0!important;background:#fff}
+  body.printing.etiquetas{min-height:0!important;padding:0!important}   /* si no, el alto de la pantalla agrega una hoja en blanco */
+  #printArea.etqs .etq{break-after:page;page-break-after:always;box-shadow:none}
+  #printArea.etqs .etq:last-child{break-after:auto;page-break-after:auto}
 }
-body.ventas nav.tabs, body.ventas #adminBtn, body.ventas .locwrap, body.ventas .bin, body.ventas #vLoc, body.ventas #vLocEdit, body.ventas #vDel, body.ventas #cpClear { display: none !important; }
+body.ventas nav.tabs, body.ventas #adminBtn, body.ventas .locwrap, body.ventas .bin, body.ventas #vLoc, body.ventas #vLocEdit, body.ventas #vDel, body.ventas #vMain, body.ventas #vEtq, body.ventas .thumbs .pri, body.ventas #cpClear { display: none !important; }
 
 /* =====================================================================
    Aspecto de la app (misma paleta de colores)
@@ -551,6 +571,9 @@ h1,h2,h3{letter-spacing:0}
 .seg{border:1px solid var(--line);border-radius:var(--r);padding:2px;gap:2px;background:transparent}
 .seg-b{height:32px;padding:0 12px;border-radius:var(--r-sm);font:500 13.5px var(--sans);color:var(--mute)}
 .seg-b[aria-pressed="true"]{background:var(--surface2);color:var(--ink);font-weight:600}
+.recdia{position:relative;display:inline-flex}
+.recdia .seg-b{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.recdia input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;font-size:16px;cursor:pointer}
 .dchips .seg-b{border:1px solid var(--line);border-radius:var(--r-sm);height:34px}
 .dchips .seg-b[aria-pressed="true"]{border-color:var(--surface2)}
 .sel{height:38px;border:1px solid var(--line);border-radius:var(--r);font:500 14px var(--sans)}
@@ -899,6 +922,17 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
   </div>
 </dialog>
 
+<dialog id="mprDlg" aria-label="Imprimir muestreo">
+  <div class="pin-box">
+    <h2>Imprimir muestreo</h2>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn tape" id="mprDif" style="flex:none"></button>
+      <button class="btn" id="mprTodo" style="flex:none"></button>
+    </div>
+    <p class="soft">Con diferencia: los que ya contaste y no cuadran con la cantidad del sistema.</p>
+    <button class="btn" id="mprNo">Cancelar</button>
+  </div>
+</dialog>
 <dialog id="resDlg" aria-label="Resumen por auxiliar">
   <div class="pin-box wide">
     <h2>Resumen por auxiliar</h2>
@@ -1001,6 +1035,7 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
       <div class="locline"><span id="vLoc"></span><button class="mini" id="vLocEdit" hidden>Ubicaciones</button></div>
       <small class="vwhen" id="vWhen" hidden></small>
       <button class="btn" id="vShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg><span>Compartir</span></button>
+      <button class="btn" id="vEtq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg><span>Imprimir etiqueta</span></button>
       <div class="editor" id="vEditor" hidden>
         <p id="vCount"></p>
         <button class="btn tape" id="vCamBtn">Tomar foto con la cámara</button>
@@ -1010,6 +1045,7 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
         </label>
         <input type="file" id="vCamFile" accept="image/*" capture="environment" hidden>
         <label class="chk"><input type="checkbox" id="vCropOn"> Recortar antes de subir</label>
+        <button class="btn" id="vMain" hidden>Poner como foto principal</button>
         <button class="btn" id="vCrop" hidden>Recortar esta foto</button>
         <button class="btn danger" id="vDel">Quitar esta foto</button>
         <div class="progress" id="vProg" aria-live="polite"></div>
@@ -1226,10 +1262,10 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
 /* =====================================================================
    CONFIGURACIÓN: pega aquí la URL de tu Apps Script (termina en /exec)
    ===================================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbyaSf26225_SSXPc0DzzyEu9z6ZNoVvaLuXJMC9FpAxqRbJxuP7c7_XkXRgbEXybQ/exec';
-const SERVER_MIN = 42;   // versión mínima de Code.gs que necesita esta web
+const API_URL = 'https://script.google.com/macros/s/AKfycbygb-fpJv-zjxCI0U7xJikripqE0TGJS9ZMjAs9WkPZ8wQeu9kE94gidRxKf_hQUuFc/exec';
+const SERVER_MIN = 44;   // versión mínima de Code.gs que necesita esta web
 /* Botón «atrás» del teléfono: cierra la ventana que está abierta en vez de salirse de la app. */
-const ATRAS = { pila: [], armado: false, saltar: 0 };
+const ATRAS = { pila: [], armado: false, saltar: 0, capa: () => false, cerrarCapa: () => {}, sync: () => {} };
 (() => {
   const abrir = HTMLDialogElement.prototype.showModal;
   HTMLDialogElement.prototype.showModal = function () {
@@ -1240,12 +1276,16 @@ const ATRAS = { pila: [], armado: false, saltar: 0 };
     return r;
   };
   const abiertas = () => ATRAS.pila.filter(d => d.open);
+  const arma = () => { if (!ATRAS.armado) { ATRAS.armado = true; try { history.pushState({ atras: 1 }, ''); } catch (e) {} } };
+  // Sin ventanas abiertas: si está la pantalla de un muestreo, «atrás» la cierra (vuelve a la lista); si no, se suelta
+  ATRAS.sync = () => {
+    if (abiertas().length) return;
+    if (ATRAS.capa()) arma();
+    else if (ATRAS.armado) { ATRAS.armado = false; ATRAS.saltar++; history.back(); }
+  };
   document.addEventListener('close', e => {
     if (!(e.target instanceof HTMLDialogElement)) return;
-    setTimeout(() => {
-      ATRAS.pila = abiertas();
-      if (ATRAS.armado && !ATRAS.pila.length) { ATRAS.armado = false; ATRAS.saltar++; history.back(); }
-    }, 80);
+    setTimeout(() => { ATRAS.pila = abiertas(); if (!ATRAS.pila.length) ATRAS.sync(); }, 80);
   }, true);
   window.addEventListener('popstate', () => {
     if (ATRAS.saltar) { ATRAS.saltar--; return; }
@@ -1255,8 +1295,8 @@ const ATRAS = { pila: [], armado: false, saltar: 0 };
       const ev = new Event('cancel', { cancelable: true });
       d.dispatchEvent(ev);
       if (!ev.defaultPrevented) d.close();
-    }
-    if (abiertas().length) { ATRAS.armado = true; try { history.pushState({ atras: 1 }, ''); } catch (e) {} }
+    } else if (ATRAS.capa()) ATRAS.cerrarCapa();
+    if (abiertas().length || ATRAS.capa()) arma();
   });
   if (history.state && history.state.atras) { ATRAS.saltar++; history.back(); }   // quedó de antes de recargar
 })();
@@ -1483,7 +1523,7 @@ function loadCatalog() {
   let arr = null;
   try { const s = localStorage.getItem(keyP()); if (s) arr = JSON.parse(s); } catch (e) {}
   if (!arr) arr = sucInfo(SES.suc).embebido ? PRODUCTOS : [];
-  DATA = arr.map(([c, d, u]) => ({ c, d, u: u || '' }));
+  DATA = arr.map(([c, d, u, un]) => ({ c, d, u: u || '', un: un || '' }));
   buildIndex(); buildFilters();
 }
 function applyLocs(it) {
@@ -1532,7 +1572,7 @@ function buildIndex() {
       const a = +m[1]; const open = nd.slice(m.index + m[1].length).match(/^\s*-/);
       years.push([a, m[3] ? +m[3] : (open ? 2030 : a)]);
     }
-    return { i, c: p.c, d: p.d, u: p.u, nu: nk(p.u || ''), nd, nc: nc.replace(/[^a-z0-9]/g, ''), toks, years, cat: '' };
+    return { i, c: p.c, d: p.d, u: p.u, un: p.un || '', nu: nk(p.u || ''), nd, nc: nc.replace(/[^a-z0-9]/g, ''), toks, years, cat: '' };
   });
   applyLocsAll();
   buildCats();
@@ -1861,7 +1901,7 @@ function drawViewer() {
       (f.length > 1 ? '<button class="nav prev" aria-label="Foto anterior">‹</button><button class="nav next" aria-label="Foto siguiente">›</button>' : '')
     : `<div class="none">${EDIT ? 'Este producto no tiene fotos. Agrega la primera.' : 'Este producto aún no tiene fotos.'}</div>`;
   $('#vThumbs').innerHTML = f.length > 1
-    ? f.map((id, k) => `<button data-k="${k}" aria-current="${k === curN}" aria-label="Foto ${k + 1}"><img loading="lazy" src="${thumb(id, 160)}" alt=""></button>`).join('') : '';
+    ? f.map((id, k) => `<button data-k="${k}" aria-current="${k === curN}" aria-label="Foto ${k + 1}${k ? '' : ' (principal)'}"><img loading="lazy" src="${thumb(id, 160)}" alt="">${EDIT && !k ? '<span class="pri">Principal</span>' : ''}</button>`).join('') : '';
   $('#vShare').hidden = !f.length;
   $('#vEditor').hidden = !EDIT;
   $('#vDel').hidden = !f.length;
@@ -1869,6 +1909,7 @@ function drawViewer() {
   $('#vAdd').hidden = fotosCuenta(cur) >= MAX_FOTOS;
   $('#vCamBtn').hidden = fotosCuenta(cur) >= MAX_FOTOS;
   $('#vCrop').hidden = !f.length;
+  $('#vMain').hidden = !(f.length > 1 && curN > 0);
   $('#vImp').hidden = !((isMaster() ? SUCURSALES.length > 1 : copiaDe().length) && f.length < MAX_FOTOS);
   $('#vLoc').innerHTML = (cur.ubs || []).length ? cur.ubs.slice().reverse().map((x, k) => `<span class="lc"><span class="bin${k ? ' old' : ''}" title="${k ? 'Ubicación anterior' : 'Última ubicación'}">${esc(x.u)}${qTag(x)}</span>${cpBtn(x.u, 'u|' + cur.c + '|' + x.u, 'sm')}</span>`).join(' ') : (EDIT ? '<span class="bin none">Sin ubicación</span>' : '');
   $('#vLocEdit').hidden = !EDIT;
@@ -2254,6 +2295,7 @@ function setView(v) {
   if (v === 'ubi') { renderUbi(); if ($('#ubDet').open) renderLocPanel(); }
   if (v === 'mue') mueTab();
   if (v === 'ped') pedTab();
+  lugarGuarda(); ATRAS.sync();
 }
 $('#tabUbi').addEventListener('click', () => setView('ubi'));
 $('#tabCat').addEventListener('click', () => setView('cat'));
@@ -2301,25 +2343,34 @@ async function loadRecent(force) {
 }
 $('#recUser').addEventListener('change', e => { REC.user = e.target.value; RECENT = null; loadRecent(); loadCnt(); });
 REC.per = 'hoy';
+const isoDia = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const deIsoDia = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
 function recRango() {
   const n = new Date(), h0 = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  if (REC.per === 'dia') { const d = deIsoDia(REC.dia); if (d) return { desde: d.toISOString(), hasta: new Date(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - 1).toISOString() }; }
   if (REC.per === 'hoy') return { desde: h0.toISOString() };
   if (REC.per === 'sem') return { desde: new Date(h0.getTime() - 6 * 86400000).toISOString() };
   return {};
 }
 async function loadCnt() {
   const box = $('#recCnt'); if (!API_URL) { box.innerHTML = ''; return; }
-  const seg = `<div class="seg" id="recPer" role="group" aria-label="Período del conteo">${[['hoy', 'Hoy'], ['sem', '7 días'], ['todo', 'Todo']].map(([k, t]) => `<button class="seg-b" data-p="${k}" aria-pressed="${REC.per === k}">${t}</button>`).join('')}</div>`;
+  const dS = REC.per === 'dia' && deIsoDia(REC.dia), hoyS = isoDia(new Date());
+  const dia = `<span class="recdia"><span class="seg-b" aria-pressed="${!!dS}">${ICON_CAL}${dS ? esc(DIAS[dS.getDay()].slice(0, 3) + ' ' + fFecha(dS).slice(0, 6) + fFecha(dS).slice(8)) : 'Elegir día'}</span><input type="date" id="recDia" aria-label="Elegir un día del calendario" max="${hoyS}" value="${dS ? REC.dia : hoyS}"></span>`;
+  const seg = `<div class="seg" id="recPer" role="group" aria-label="Período del conteo">${[['hoy', 'Hoy'], ['sem', '7 días'], ['todo', 'Todo']].map(([k, t]) => `<button class="seg-b" data-p="${k}" aria-pressed="${REC.per === k}">${t}</button>`).join('')}${dia}</div>`;
   const tok = REC.cntTok = (REC.cntTok || 0) + 1;
   try {
     const j = await apiGet({ action: 'registro_conteo', filtroUsuario: recFilterUser(), ...recRango() });
     if (tok !== REC.cntTok) return; if (!j.ok) throw new Error('x');
     const us = j.usuarios || [];
     box.innerHTML = `<div class="soft" style="margin:6px 0">Conteo de códigos distintos por usuario</div>${seg}` + (us.length ? us.map(u => { const d = new Date(u.ultimo);
-      return `<div class="admrow" style="flex-wrap:wrap;gap:4px 10px"><div><b>${esc(u.u)}</b> <small style="color:var(--mute)">último: ${fFecha(d)} ${esc(fHora(d))}</small></div><div><span class="tag">${u.escaneados} escaneados</span> <span class="tag good">${u.registrados} registrados</span></div></div>`; }).join('') : '<p class="soft">Sin escaneos ni registros en este período.</p>');
+      return `<div class="admrow" style="flex-wrap:wrap;gap:4px 10px"><div><b>${esc(u.u)}</b> <small style="color:var(--mute)">último: ${fFecha(d)} ${esc(fHora(d))}</small></div><div><span class="tag">${u.escaneados} ${u.escaneados === 1 ? 'escaneado' : 'escaneados'}</span> <span class="tag good">${u.registrados} ${u.registrados === 1 ? 'registrado' : 'registrados'}</span> <span class="tag">${u.contados || 0} ${u.contados === 1 ? 'contado' : 'contados'} en muestreo</span></div></div>`; }).join('') : `<p class="soft">Sin escaneos, registros ni muestreos ${REC.per === 'dia' ? 'ese día' : 'en este período'}.</p>`);
   } catch (e) { if (tok === REC.cntTok) box.innerHTML = ''; }
 }
-$('#recCnt').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; REC.per = b.dataset.p; loadCnt(); });
+$('#recCnt').addEventListener('click', e => {
+  const i = e.target.closest('#recDia'); if (i) { try { if (i.showPicker) i.showPicker(); } catch (err) {} return; }
+  const b = e.target.closest('[data-p]'); if (!b) return; REC.per = b.dataset.p; loadCnt();
+});
+$('#recCnt').addEventListener('change', e => { if (e.target.id !== 'recDia' || !deIsoDia(e.target.value)) return; REC.per = 'dia'; REC.dia = e.target.value; loadCnt(); });
 $('#recTipo').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; REC.tipo = b.dataset.t; RECENT = null; loadRecent(); });
 let recT; $('#recQ').addEventListener('input', e => { clearTimeout(recT); recT = setTimeout(() => { REC.q = e.target.value.trim(); RECENT = null; loadRecent(); }, 400); });
 async function copyText(s) {
@@ -2511,6 +2562,128 @@ async function recortarActual() {
 }
 $('#vCrop').addEventListener('click', recortarActual);
 
+/* ---------- Etiqueta del producto (el mismo formato de la empresa: pieza, vehículo, años, código de barras) ---------- */
+const C128 = '212222,222122,222221,121223,121322,131222,122213,122312,132212,221213,221312,231212,112232,122132,122231,113222,123122,123221,223211,221132,221231,213212,223112,312131,311222,321122,321221,312212,322112,322211,212123,212321,232121,111323,131123,131321,112313,132113,132311,211313,231113,231311,112133,112331,132131,113123,113321,133121,313121,211331,231131,213113,213311,213131,311123,311321,331121,312113,312311,332111,314111,221411,431111,111224,111422,121124,121421,141122,141221,112214,112412,122114,122411,142112,142211,241211,221114,413111,241112,134111,111242,121142,121241,114212,124112,124211,411212,421112,421211,212141,214121,412121,111143,111341,131141,114113,114311,411113,411311,113141,114131,311141,411131,211412,211214,211232,2331112'.split(',');
+// Code 128: letras con el juego B; si hay 4 o más números seguidos (6 en medio) van con el juego C, que hace las barras más cortas
+function code128(txt) {
+  const s = String(txt == null ? '' : txt); if (!s || /[^\x20-\x7e]/.test(s)) return null;
+  const v = []; let set = '', i = 0;
+  const nums = k => { let n = 0; while (k + n < s.length && s.charCodeAt(k + n) >= 48 && s.charCodeAt(k + n) <= 57) n++; return n; };
+  while (i < s.length) {
+    const d = nums(i);
+    if (d >= ((i === 0 || i + d === s.length) ? 4 : 6)) {
+      v.push(!set ? 105 : 99); set = 'C';
+      const par = d - d % 2; for (let k = 0; k < par; k += 2) v.push(+s.substr(i + k, 2)); i += par;
+    } else {
+      if (set !== 'B') v.push(!set ? 104 : 100); set = 'B';
+      v.push(s.charCodeAt(i) - 32); i++;
+    }
+  }
+  let suma = v[0]; for (let k = 1; k < v.length; k++) suma += v[k] * k;
+  v.push(suma % 103, 106);
+  return v.map(k => C128[k]).join('');   // anchos en módulos: barra, espacio, barra…
+}
+function code128Svg(txt, mm, alto) {   // mm: ancho de cada módulo; alto en mm. Lleva 10 módulos en blanco a cada lado.
+  const p = code128(txt); if (!p) return null;
+  let x = 10, d = '';
+  for (let k = 0; k < p.length; k++) { const w = +p[k]; if (k % 2 === 0) d += `M${x} 0h${w}v1h-${w}z`; x += w; }
+  const mods = x + 10, ancho = mods * mm;
+  return { mods, ancho, svg: `<svg viewBox="0 0 ${mods} 1" preserveAspectRatio="none" shape-rendering="crispEdges" style="width:${ancho.toFixed(3)}mm;height:${alto.toFixed(2)}mm" role="img" aria-label="Código de barras ${esc(txt)}"><path d="${d}" fill="#000"/></svg>` };
+}
+const MARCAS = ['TOYOTA', 'NISSAN', 'DATSUN', 'HYUNDAI', 'KIA', 'HONDA', 'MAZDA', 'MITSUBISHI', 'ISUZU', 'SUZUKI', 'CHEVROLET', 'CHEVY', 'GMC', 'FORD', 'VOLKSWAGEN', 'VW', 'JEEP', 'DODGE', 'RAM', 'CHRYSLER', 'SUBARU', 'MERCEDES BENZ', 'MERCEDES-BENZ', 'MERCEDES', 'BMW', 'AUDI', 'PEUGEOT', 'RENAULT', 'FIAT', 'LEXUS', 'INFINITI', 'ACURA', 'DAIHATSU', 'JAC', 'CHERY', 'GEELY', 'BYD', 'MG', 'GREAT WALL', 'HINO', 'FREIGHTLINER', 'INTERNATIONAL', 'VOLVO', 'SCANIA', 'LAND ROVER', 'CITROEN', 'SEAT', 'SKODA', 'SSANGYONG', 'DFSK', 'CHANGAN', 'BAIC', 'HAVAL', 'JMC', 'FOTON', 'MAXUS', 'PONTIAC', 'CADILLAC', 'BUICK', 'LINCOLN', 'OPEL', 'ALFA ROMEO', 'PORSCHE', 'JAGUAR', 'HUMMER', 'KENWORTH'];
+// De la descripción saca la pieza, el vehículo (desde la marca) y los años (2020-2023 → 20 – 23). Todo se puede corregir antes de imprimir.
+function etqPartes(it) {
+  let d = String((it && (it.d || it.c)) || '').toUpperCase().replace(/\s+/g, ' ').trim(), anos = '';
+  const dos = y => String(y).slice(-2), RANGO = /\(?\b((?:19|20)\d{2}|\d{2})\s*(?:-|–|\/|\bA\b|\bAL\b)\s*((?:19|20)\d{2}|\d{2})\b\)?/g;
+  d = d.replace(RANGO, (m0, a, b) => {
+    if (a.length === 2 && b.length === 2 && !(+a <= +b || (+a >= 80 && +b <= 40))) return m0;   // «10-05» no es un rango de años
+    if (!anos) anos = dos(a) + ' – ' + dos(b);
+    return ' ';
+  });
+  if (!anos) { const m = d.match(/\b(19|20)\d{2}\b/); if (m) anos = dos(m[0]); }
+  d = d.replace(/\(?\b(?:19|20)\d{2}\b\)?/g, ' ').replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  let ix = -1, mk = '';
+  MARCAS.forEach(b => { const m = new RegExp('(^|[^A-Z0-9])' + b.replace(/[-]/g, '\\-') + '(?=$|[^A-Z0-9])').exec(d); if (m) { const k = m.index + m[1].length; if (ix < 0 || k < ix) { ix = k; mk = b; } } });
+  let pieza = d, veh = '';
+  if (ix > 0) { pieza = d.slice(0, ix); veh = d.slice(ix); }
+  else if (ix === 0) { const r = d.slice(mk.length).trim().split(' '); veh = (mk + ' ' + (r.shift() || '')).trim(); pieza = r.join(' '); }
+  pieza = pieza.replace(/[\s,\-–/]+$/, '').replace(/\s+(DE|PARA|P\/)$/, '').trim();
+  veh = veh.replace(/[\s,\-–/]+$/, '').trim();
+  return { pieza: pieza || String(it && it.c || ''), veh, anos };
+}
+const etqUnidad = (u, n) => {
+  const t = String(u || '').toUpperCase().trim(), uno = n === 1;
+  if (!t || /^(PCS|PZA|PZAS|PZ|PIEZAS?|U|UN|UND|UNI|UNID|UNIDAD(ES)?)$/.test(t)) return uno ? 'PIEZA' : 'PIEZAS';
+  if (/^(JGO|JUEGOS?)$/.test(t)) return uno ? 'JUEGO' : 'JUEGOS';
+  if (/^PAR(ES)?$/.test(t)) return uno ? 'PAR' : 'PARES';
+  if (/^KITS?$/.test(t)) return uno ? 'KIT' : 'KITS';
+  if (/^SETS?$/.test(t)) return uno ? 'SET' : 'SETS';
+  return t;
+};
+// Tamaño de la etiqueta de la empresa: un cuadrado de 7.6 cm (3 pulgadas, unos 4 dedos)
+const ETQ_CM = { w: 7.6, h: 7.6 };
+function etqHtml(it, o) {
+  const W = o.w * 10, H = o.h * 10, pad = 2.8, util = W - 2 * pad, hoy = new Date();
+  const fc = Math.min(4.6, Math.max(2.4, H * .048)), ff = Math.min(3.6, Math.max(2, H * .038)), alto = Math.min(24, Math.max(8, H * .2));
+  const p = code128(it.c); let bc = null;
+  if (p) { const mods = p.split('').reduce((a, w) => a + +w, 20); let mm = Math.min(.375, util / mods); if (mm >= .25) mm = Math.floor(mm / .125) * .125; bc = code128Svg(it.c, mm, alto); }
+  const fecha = String(hoy.getDate()).padStart(2, '0') + String(hoy.getMonth() + 1).padStart(2, '0') + hoy.getFullYear();
+  return `<div class="etq" style="width:${W - .5}mm;height:${H - .5}mm;--fc:${fc.toFixed(2)}mm;--ff:${ff.toFixed(2)}mm"><div class="et"><div class="ex">` +
+    `<div class="ep">${esc(o.pieza)}</div>${o.veh ? `<div class="ev"><span>${esc(o.veh)}</span></div>` : ''}` +
+    `<div class="ey"><span>${esc(o.anos)}</span><span class="eq">${o.q} ${esc(etqUnidad(it.un, o.q))}</span></div></div></div>` +
+    `<div class="eb">${bc ? bc.svg : `<div class="esb">Este código tiene letras que no van en código de barras</div>`}<div class="ec">${esc(it.c)}</div><div class="ef"><span></span><span>${fecha}</span></div></div></div>`;
+}
+// El texto lo más grande posible sin salirse de la etiqueta. El vehículo va en un solo renglón (como en la de la empresa),
+// salvo que así quede muy chico: entonces se parte en dos.
+function etqAjusta(lab) {
+  const t = lab && lab.querySelector('.et'), x = lab && lab.querySelector('.ex'), v = lab && lab.querySelector('.ev'), vs = v && v.querySelector('span'); if (!t || !x) return;
+  let unoV = Infinity;
+  if (vs) { x.style.fontSize = '10mm'; v.style.fontSize = '1em'; v.style.whiteSpace = 'nowrap'; const w = vs.offsetWidth; if (w > 0) unoV = 10 * x.clientWidth / w * .98; }
+  // «igual»: el vehículo 22 % más grande que la pieza y en un renglón (como la de la empresa). «libre»: el vehículo se achica o se parte.
+  const pon = (f, igual) => {
+    x.style.fontSize = f + 'mm'; if (!v) return;
+    const fv = igual ? 1.22 * f : Math.min(1.22 * f, unoV), una = igual || fv >= .8 * f;
+    v.style.whiteSpace = una ? 'nowrap' : ''; v.style.fontSize = (una ? fv / f : 1.1).toFixed(4) + 'em';
+  };
+  const cabe = () => x.scrollHeight <= t.clientHeight && x.scrollWidth <= x.clientWidth + .5;
+  const busca = igual => { let lo = 1.5, hi = 16, mejor = 1.5; for (let k = 0; k < 18; k++) { const f = (lo + hi) / 2; pon(f, igual); if (cabe()) { mejor = f; lo = f; } else hi = f; } return Math.floor(mejor * 100) / 100; };
+  const fL = busca(false), fI = v ? busca(true) : fL, igual = !!v && fI >= .72 * fL;
+  pon(igual ? fI : fL, igual);
+  // Si sobra espacio, el código de barras crece (hasta 28 % del alto de la etiqueta): se lee más fácil
+  const svg = lab.querySelector('.eb svg'); if (!svg) return;
+  const px = 96 / 25.4, usado = [...x.children].reduce((a, e) => a + e.offsetHeight, 0), sobra = (t.clientHeight - usado) / px - .6;
+  const h0 = parseFloat(svg.style.height), tope = lab.offsetHeight / px * .28;
+  if (sobra > .3 && h0 < tope) svg.style.height = Math.min(tope, h0 + sobra).toFixed(2) + 'mm';
+}
+// Al tocar «Imprimir etiqueta»: se arma sola con los datos del producto y se manda a imprimir
+function etqImprimir(it) {
+  if (!it) return;
+  const x = etqPartes(it), o = { pieza: x.pieza, veh: x.veh, anos: x.anos, q: 1, w: ETQ_CM.w, h: ETQ_CM.h };
+  let a = document.getElementById('printArea'); if (a) a.remove();
+  a = document.createElement('div'); a.id = 'printArea'; a.className = 'etqs medir'; a.innerHTML = etqHtml(it, o);
+  document.body.appendChild(a); etqAjusta(a.querySelector('.etq')); a.classList.remove('medir');   // se mide fuera de la vista para que el texto quepa
+  const stl = document.createElement('style'); stl.id = 'pgStyle'; stl.textContent = `@page{size:${o.w * 10}mm ${o.h * 10}mm;margin:0}`; document.head.appendChild(stl);
+  document.body.classList.add('printing', 'etiquetas');
+  const fin = () => { document.body.classList.remove('printing', 'etiquetas'); const t = document.getElementById('pgStyle'); if (t) t.remove(); window.removeEventListener('afterprint', fin); };
+  window.addEventListener('afterprint', fin);
+  setTimeout(() => { try { window.print(); } catch (e) { fin(); toast('Este navegador no puede imprimir', 3500); } }, 120);
+}
+$('#vEtq').addEventListener('click', () => { if (cur) etqImprimir(cur); });
+
+// La foto principal es la primera: la que sale en el catálogo
+$('#vMain').addEventListener('click', async () => {
+  const f = fotosDe(cur), id = f[curN], it = cur, b = $('#vMain'); if (!id || curN === 0 || b.disabled) return;
+  b.disabled = true; $('#vProg').textContent = 'Guardando…';
+  try {
+    const j = await apiPost('foto_principal', { codigo: it.c, id });
+    if (!j.ok) throw new Error(j.error || 'Error');
+    PHOTOS[it.c] = Array.isArray(j.ids) && j.ids[0] === id ? j.ids : [id].concat(f.filter(x => x !== id));
+    savePhotosCache(); updateCard(it);
+    if (cur === it) { curN = 0; drawViewer(); $('#vProg').textContent = 'Listo: ahora es la foto principal.'; }
+  } catch (e) { $('#vProg').textContent = ''; toast(e instanceof NetErr ? 'Sin internet. Inténtalo de nuevo en un momento.' : 'No se pudo cambiar: ' + e.message, 4500); }
+  finally { b.disabled = false; }
+});
+
 $('#vDel').addEventListener('click', async () => {
   const f = fotosDe(cur); const id = f[curN]; if (!id) return;
   if (!confirm('¿Quitar esta foto del producto? Se borra de la nube.')) return;
@@ -2543,6 +2716,7 @@ function frDlMarcar(ids) {
   try { localStorage.setItem(frDlKey(), JSON.stringify([...S].slice(-3000))); } catch (e) {}
 }
 const frEs = () => state.foto === 'rec';
+const ICON_CAL = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
 async function frLoad(forzar) {
   if (!SES || FR.cargando) return;
   if (FR.suc !== SES.suc) { FR.fotos = null; FR.suc = SES.suc; FR.err = ''; FR.t = 0; }
@@ -2557,9 +2731,9 @@ async function frLoad(forzar) {
   finally { FR.cargando = false; }
   if (frEs() && SES && SES.suc === suc) frDraw();
 }
-function frNueva(c, id) {   // foto subida desde este teléfono: aparece de una vez
+function frNueva(c, id, de) {   // foto subida (o traída de otra sucursal) desde este teléfono: aparece de una vez
   if (!SES || !FR.fotos || FR.suc !== SES.suc || FR.fotos.some(x => x.id === id)) return;
-  FR.fotos.unshift({ c, id, t: Date.now(), u: SES.usuario || 'OWNER' });
+  FR.fotos.unshift(Object.assign({ c, id, t: Date.now(), u: SES.usuario || 'OWNER' }, de ? { de } : {}));
   if (frEs()) frDraw();
 }
 function frQuitar(id) { if (!FR.fotos) return; FR.fotos = FR.fotos.filter(x => x.id !== id); if (frEs()) frDraw(); }
@@ -2584,7 +2758,7 @@ function frCuenta(L) {
   $('#count').innerHTML = `<b>${L.length.toLocaleString('es')}</b> ${L.length === 1 ? 'foto' : 'fotos'} ${FR.dias === 1 ? 'de hoy' : `de los últimos ${FR.dias} días`}` + (FR.err ? ` · ${esc(FR.err)}` : '');
 }
 function frCard(x, dl) {
-  const it = CODEMAP_get(x.c), nom = it ? it.d : x.c, quien = x.u === 'drive' ? 'desde Drive' : usrVis(x.u);
+  const it = CODEMAP_get(x.c), nom = it ? it.d : x.c, quien = x.de ? 'de ' + x.de : x.u === 'drive' ? 'desde Drive' : usrVis(x.u);
   const hecha = dl.has(x.id);
   return `<article class="card fr" data-id="${esc(x.id)}" data-c="${esc(x.c)}">
     <div class="phwrap">
@@ -2722,8 +2896,8 @@ async function sync() {
     if (!j.ok) throw new Error(j.error || 'Error');
     const a = j.productos || [];
     try { localStorage.setItem(keyP(), JSON.stringify(a)); } catch (e) {}
-    const cur = DATA, same = a.length === cur.length && a.every((x, i) => x[0] === cur[i].c && x[1] === cur[i].d && (x[2] || '') === (cur[i].u || ''));
-    if (!same) { DATA = a.map(([c, d, u]) => ({ c, d, u: u || '' })); buildIndex(); buildFilters(); refresh(); }
+    const cur = DATA, same = a.length === cur.length && a.every((x, i) => x[0] === cur[i].c && x[1] === cur[i].d && (x[2] || '') === (cur[i].u || '') && (x[3] || '') === (cur[i].un || ''));
+    if (!same) { DATA = a.map(([c, d, u, un]) => ({ c, d, u: u || '', un: un || '' })); buildIndex(); buildFilters(); refresh(); }
     if (!a.length) $('#notice').innerHTML = `<div class="notice">La hoja de ${esc(nombre)} no tiene productos en la pestaña PRODUCTOS.</div>`;
   } catch (e) {
     if (!live()) return;
@@ -2788,6 +2962,7 @@ async function scanLoop() {
         try { const r = await sc.bd.detect(v); if (r && r.length && r[0].rawValue) found = { text: r[0].rawValue, fmt: String(r[0].format || '').toUpperCase() }; sc.bdErr = 0; }
         catch (e) { sc.bdErr++; }
       }
+      if (!sc.running) return;   // se cerró mientras leía: esa lectura ya no se usa
       if (!found) {
         const cv = grabFrame(v, sc.tick % 2 === 1);
         if (cv) { found = zxDecodeCanvas(cv, false); if (!found && sc.tick % 4 === 0) found = zxDecodeCanvas(cv, true); }
@@ -3275,7 +3450,7 @@ $('#impGrid').addEventListener('click', async e => {
   try {
     const r = await apiPost('foto_importar', { codigo: cur.c, origen: impO, id: b.dataset.imp });
     if (!r.ok) throw new Error(r.error || 'Error');
-    (PHOTOS[cur.c] = PHOTOS[cur.c] || []).push(r.id); curN = PHOTOS[cur.c].length - 1; savePhotosCache(); drawViewer();
+    (PHOTOS[cur.c] = PHOTOS[cur.c] || []).push(r.id); curN = PHOTOS[cur.c].length - 1; savePhotosCache(); drawViewer(); frNueva(cur.c, r.id, sucInfo(impO).nombre);
     b.closest('.imp-item').remove(); toast('Foto copiada a ' + sucInfo(SES.suc).nombre);
     if (fotosDe(cur).length >= MAX_FOTOS) $('#impDlg').close();
   } catch (err) { b.disabled = false; b.textContent = 'Traer'; toast('No se pudo traer: ' + err.message, 4500); }
@@ -3465,7 +3640,7 @@ async function mueLoadRemote() {
   MUE.remote.forEach(h => { const m = LMUE[h.id]; if (m && !m.dirty && !MUE_INFL[h.id] && !(MUE.cur && MUE.cur.id === h.id) && (h.total !== m.items.length || h.revisados !== m.items.filter(x => x.e !== 'pend').length || h.estado !== m.estado)) muePull(h.id); });
 }
 function mueTab() { pedNext = Date.now() + PED_SEG * 1000; showMueList(); drawMueList(); mueLoadRemote(); stkRefresh(); if (MUE.tab === 'hist') mueLoadHist(); }
-function showMueList() { MUE.cur = null; $('#mueListBox').hidden = false; $('#mueDet').hidden = true; }
+function showMueList() { MUE.cur = null; $('#mueListBox').hidden = false; $('#mueDet').hidden = true; lugarGuarda(); ATRAS.sync(); }
 
 const mueMesDe = ms => { const d = new Date(ms); return isNaN(d) || !ms ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 const mueMesTxt = k => { const [y, m] = k.split('-'); const t = new Date(+y, +m - 1, 1).toLocaleDateString('es', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -3556,7 +3731,7 @@ async function mueOpen(id) {
   }
   mueStkAuto(m);
   MUE.cur = m; MUE.filt = 'pend'; MUE.show = 60;
-  $('#mueListBox').hidden = true; $('#mueDet').hidden = false; drawMueDet(); window.scrollTo(0, 0);
+  $('#mueListBox').hidden = true; $('#mueDet').hidden = false; drawMueDet(); window.scrollTo(0, 0); lugarGuarda(); ATRAS.sync();
   if (m.dirty) mueSend(m); else muePull(id);
   stkRefresh().then(ch => { if (ch && MUE.cur === m) drawMueDet(); });
 }
@@ -3711,7 +3886,9 @@ function drawMueDet() {
   }).join('') + '</div>' : `<div class="empty-state"><h2>${MUE.filt === 'pend' ? (s.total ? '¡No quedan pendientes!' : 'Muestreo vacío') : 'Nada por aquí'}</h2></div>`;
   $('#mueMore').hidden = list.length <= MUE.show;
 }
-$('#mueSeg').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { MUE.filt = b.dataset.f; MUE.show = 60; drawMueDet(); } });
+$('#mueSeg').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { MUE.filt = b.dataset.f; MUE.show = 60; drawMueDet(); lugarGuarda(); } });
+ATRAS.capa = () => !!(SES && MUE.cur && !$('#mueDet').hidden && !$('#mueView').hidden && !document.body.classList.contains('locked'));
+ATRAS.cerrarCapa = () => { showMueList(); drawMueList(); };
 $('#mueMore').addEventListener('click', () => { MUE.show += 60; drawMueDet(); });
 function mueMark(c, e, q) {
   const m = MUE.cur; if (!m) return false;
@@ -3795,19 +3972,21 @@ function mueOrientacion(a) {
   a.classList.remove('medir'); a.style.width = '';
   return v < h ? 'portrait' : 'landscape';
 }
-function mueImprimir(m) {
-  const d = mueDoc(m);
+function mueImprimir(m, soloDif) {
+  const d = mueDoc(m), rows = soloDif ? d.rows.filter(r => r.dif !== null && r.dif !== 0) : d.rows;
+  const suma = k => Math.round(rows.reduce((a, r) => a + (r[k] || 0), 0) * 100) / 100;
+  const pzSis = soloDif ? suma('s') : d.pzSis, pzCont = soloDif ? suma('q') : d.pzCont;
   let a = document.getElementById('printArea'); if (a) a.remove();
   a = document.createElement('div'); a.id = 'printArea'; a.className = 'mue';
   const ubs = t => String(t || '').split(' / ').map(x => `<span class="nw">${esc(x)}</span>`).join(' / ');   // si no cabe, se parte entre ubicaciones, no a la mitad
-  a.innerHTML = `<div class="mw"><div class="mh"><h1>${esc(d.title)}</h1><p class="mm">${esc(d.l1)}<br>${esc(d.l2)}</p></div>
+  a.innerHTML = `<div class="mw"><div class="mh"><h1>${esc(d.title)}</h1><p class="mm">${esc(d.l1)}<br>${esc(d.l2)}${soloDif ? `<br><b>Solo los que tienen diferencia con el sistema: ${rows.length} de ${d.st.ok} contados</b>` : ''}</p></div>
     <table class="mt">
     <thead><tr><th>CODIGO</th><th class="d1">DESCRIPCION</th><th class="ub">UBICACION</th><th class="n">CANTIDAD<br>SISTEMA</th><th class="f">FECHA</th><th class="n">CONTEO</th><th class="n">DIF.</th></tr></thead><tbody>` +
-    d.rows.map(r => `<tr${r.cero ? ' class="cero"' : ''}><td class="cod">${codNeg(r.c)}${r.c2 ? `<small>+ ${esc(r.c2)}</small>` : ''}</td><td class="d1">${esc(r.d)}</td><td class="ub">${ubs(r.ub)}</td><td class="c n">${r.s === null ? '' : r.s}${r.sd ? `<small>${esc(r.sd)}</small>` : ''}</td><td class="f"></td>` +
+    rows.map(r => `<tr${r.cero ? ' class="cero"' : ''}><td class="cod">${codNeg(r.c)}${r.c2 ? `<small>+ ${esc(r.c2)}</small>` : ''}</td><td class="d1">${esc(r.d)}</td><td class="ub">${ubs(r.ub)}</td><td class="c n">${r.s === null ? '' : r.s}${r.sd ? `<small>${esc(r.sd)}</small>` : ''}</td><td class="f"></td>` +
       `<td class="q n">${r.ok ? (r.q !== null ? r.q : '✓') : ''}</td>` +
       `<td class="d n">${r.dif === null ? '' : (r.dif > 0 ? '+' : '') + r.dif}</td></tr>`).join('') +
-    `</tbody><tfoot><tr><td colspan="3" class="n">TOTAL</td><td class="c n">${d.ult ? d.pzSis : ''}</td><td></td><td class="q n">${d.pzCont}</td><td></td></tr></tfoot></table>
-    <div class="mfoot">Multipart Bodega · ${esc(d.title)} · impreso el ${esc(fCorta(d.f.getTime()))}</div></div>`;
+    `</tbody><tfoot><tr><td colspan="3" class="n">TOTAL</td><td class="c n">${d.ult ? pzSis : ''}</td><td></td><td class="q n">${pzCont}</td><td></td></tr></tfoot></table>
+    <div class="mfoot">Multipart Bodega · ${esc(d.title)}${soloDif ? ' · solo diferencias' : ''} · impreso el ${esc(fCorta(d.f.getTime()))}</div></div>`;
   document.body.appendChild(a);
   const ori = mueOrientacion(a), H = MUE_HOJA;
   const stl = document.createElement('style'); stl.id = 'pgStyle'; stl.textContent = `@page{size:letter ${ori};margin:${H.arriba}mm ${H.lado}mm ${H.abajo}mm;@bottom-right{content:"Página " counter(page) " de " counter(pages);font:7.5pt Cambria,Georgia,serif;color:#000}}`; document.head.appendChild(stl);
@@ -3879,7 +4058,16 @@ async function mueExcel(m) {
   b.disabled = false; b.textContent = t0;
 }
 $('#mueXls').addEventListener('click', () => { if (MUE.cur) mueExcel(MUE.cur); });
-$('#muePrint').addEventListener('click', () => { if (MUE.cur) mueImprimir(MUE.cur); });
+// Si hay productos con diferencia, pregunta si imprimir todo o solo esos; si no hay, imprime todo como siempre
+$('#muePrint').addEventListener('click', () => {
+  const m = MUE.cur; if (!m) return;
+  const d = mueDoc(m); if (!d.difs) { mueImprimir(m); return; }
+  $('#mprDif').textContent = `Solo con diferencia (${d.difs})`; $('#mprTodo').textContent = `Todo el muestreo (${d.rows.length})`;
+  $('#mprDlg').showModal();
+});
+$('#mprDif').addEventListener('click', () => { $('#mprDlg').close(); if (MUE.cur) mueImprimir(MUE.cur, true); });
+$('#mprTodo').addEventListener('click', () => { $('#mprDlg').close(); if (MUE.cur) mueImprimir(MUE.cur); });
+$('#mprNo').addEventListener('click', () => $('#mprDlg').close());
 $('#mueScan').addEventListener('click', () => { if (MUE.cur) openScanner('mues', ''); });
 function muesRead(text) {
   const m = MUE.cur; if (!m) return;
@@ -3958,7 +4146,7 @@ $('#mnOk').addEventListener('click', () => {
     items: its.map(c => ({ c, e: 'pend', u: '', t: 0, q: null, s: null, sf: STK.t || 0 })), sf: STK.t || 0, mod: Date.now(), dirty: true };
   const sis = mueSisF(m); m.items.forEach(x => { const r = sis(x.c); x.s = r.q; x.sl = r.l; });
   mueSaveLocal(); mueTouch(m); $('#mueNewDlg').close();
-  MUE.cur = m; MUE.filt = 'pend'; MUE.show = 60; $('#mueListBox').hidden = true; $('#mueDet').hidden = false; drawMueDet(); window.scrollTo(0, 0);
+  MUE.cur = m; MUE.filt = 'pend'; MUE.show = 60; $('#mueListBox').hidden = true; $('#mueDet').hidden = false; drawMueDet(); window.scrollTo(0, 0); lugarGuarda(); ATRAS.sync();
   toast(`Muestreo iniciado: ${its.length} productos`);
 });
 
@@ -4418,7 +4606,7 @@ $('#admRun').addEventListener('click', async () => {
       if ((!j.copiadas && !j.repetidas) || j.restantes <= 0) break;
     }
     m.innerHTML = `Listo: <b>${total}</b> fotos copiadas` + (rep ? ` · <b>${rep}</b> repetidas omitidas (ya estaban)` : '') + (prod ? ` · <b>${prod}</b> productos agregados` : '') + (errs ? ` · ${errs} con error${lastErr ? ' (' + lastErr + ')' : ''}: reintenta` : '');
-    if (ADM.d === SES.suc) sync();
+    if (ADM.d === SES.suc) { FR.t = 0; sync(); }
   } catch (e) { m.textContent = (e instanceof NetErr ? 'Se cortó el internet' : e.message) + `. Llevas ${total} fotos copiadas: vuelve a tocar «Pasar ahora» para seguir.`; }
   ADM.busy = false; $('#admRun').disabled = false;
 });
@@ -5240,38 +5428,67 @@ setInterval(async () => {
   try { if (enPed) await pedLive(); else await mueLoadRemote(); } catch (e) {} finally { pedBusy = false; pedNext = Date.now() + PED_SEG * 1000; pedCntTxt('Próxima actualización en ' + PED_SEG + ' s'); }
 }, 250);
 let VER0 = null, VER1 = null, hayNueva = false;
+// Hay versión nueva cuando cambia sw.js en GitHub (se sube junto con index.html). Se compara su contenido,
+// no los encabezados del servidor, que a veces cambian solos y hacían recargar la app sin motivo.
 async function chequeaVersion() {
   if (!/^https?:$/.test(location.protocol) || navigator.onLine === false) return;
   try {
-    const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
-    const v = (r.headers.get('etag') || '') + '|' + (r.headers.get('last-modified') || '') + '|' + (r.headers.get('content-length') || '');
-    if (v === '||') return;
+    const r = await fetch('sw.js', { cache: 'no-store' }); if (!r.ok) return;
+    const v = ((await r.text()).match(/bodega-app-v\d+/) || [])[0];
+    if (!v) return;
     if (VER0 === null) VER0 = v;
     else if (v !== VER0) { if (VER1 === v) hayNueva = true; VER1 = v; }   // se confirma con dos lecturas iguales
     else VER1 = null;
   } catch (e) {}
+}
+/* Volver a donde estabas si la página se recarga (actualización, el teléfono la cerró para liberar memoria, etc.) */
+function lugarGuarda() {
+  if (!SES || document.body.classList.contains('locked')) return;
+  const v = VIEWS.find(k => !$('#' + k + 'View').hidden) || 'cat', enMue = v === 'mue' && MUE.cur && !$('#mueDet').hidden;
+  const s = JSON.stringify({ suc: SES.suc, u: SES.usuario || '', v: v, mue: enMue ? MUE.cur.id : '', f: enMue ? MUE.filt : '', t: Date.now() });
+  try { sessionStorage.setItem('bodega_lugar', s); } catch (e) {}
+  try { localStorage.setItem('bodega_lugar', s); } catch (e) {}
+}
+function lugarLee() {
+  let L = null;
+  try { const s = sessionStorage.getItem('bodega_lugar'); if (s) { L = JSON.parse(s); L.ses = true; } } catch (e) { L = null; }
+  if (!L) { try { L = JSON.parse(localStorage.getItem('bodega_lugar') || 'null'); } catch (e) { L = null; } }
+  return L && typeof L === 'object' ? L : null;
+}
+// Si solo se recargó, vuelve a la misma pestaña. Si la app se abrió de nuevo, solo vuelve a un muestreo de las últimas 2 horas.
+function lugarVuelve(L) {
+  if (!L || !SES || isVentas() || L.suc !== SES.suc || L.u !== (SES.usuario || '') || !VIEWS.includes(L.v) || L.v === 'cat') return;
+  if (!L.ses && !(L.v === 'mue' && Date.now() - (+L.t || 0) < 2 * 3600e3)) return;
+  setView(L.v);
+  if (L.v === 'mue' && L.mue && LMUE[L.mue]) mueOpen(L.mue).then(() => { if (L.f && MUE.cur && MUE.cur.id === L.mue && L.f !== MUE.filt) { MUE.filt = L.f; drawMueDet(); lugarGuarda(); } });
 }
 function puedeRecargar() {
   if (OUT.items.length || hayDialogo() || escribiendo() || EDIT) return false;
   if (Object.values(LMUE).some(m => m.dirty)) return false;
   if (PED.cur && PED.cur.dirty) return false;
   if (UBI.rows && UBI.rows.length) return false;
+  if (FSUB.items.length) return false;   // fotos esperando subirse
+  if (!document.hidden && ATRAS.capa()) return false;   // haciendo un muestreo: se actualiza al salir de él o con la app en segundo plano
   return true;
 }
+function recarga() { lugarGuarda(); location.reload(); }
 setInterval(() => { chequeaVersion(); }, 120000);
-setInterval(() => { if (hayNueva && puedeRecargar()) location.reload(); }, 15000);
+setInterval(() => { if (!document.hidden) lugarGuarda(); if (hayNueva && puedeRecargar()) recarga(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { lugarGuarda(); if (hayNueva && puedeRecargar()) recarga(); } });
+window.addEventListener('pagehide', () => lugarGuarda());
 chequeaVersion();
 try {
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('sw.js').then(reg => { setInterval(() => reg.update().catch(() => {}), 300000); }).catch(() => {});
     let teniaSW = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!teniaSW) { teniaSW = true; return; } hayNueva = true; });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!teniaSW) { teniaSW = true; return; } chequeaVersion(); });
   }
 } catch (e) {}
 DATA = PRODUCTOS.map(([c, d, u]) => ({ c, d, u: u || '' }));
 buildIndex(); buildFilters();
 SES = loadSes();
-if (SES && API_URL && SUCURSALES.some(s => s.id === SES.suc)) enterApp();
+const LUGAR0 = lugarLee();
+if (SES && API_URL && SUCURSALES.some(s => s.id === SES.suc)) { enterApp(); lugarVuelve(LUGAR0); }
 else showLogin(API_URL ? '' : 'Falta conectar la nube: pega tu URL en API_URL.');
 </script>
 </body>
