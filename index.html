@@ -519,8 +519,10 @@ body{overflow-x:hidden}
   body.printing #printArea.etqs{padding:0!important;margin:0!important;background:#fff}
   body.printing.etiquetas{min-height:0!important;padding:0!important;margin:0!important}   /* si no, el alto de la pantalla agrega una hoja en blanco */
   body.printing.etiquetas #printArea.etqs{position:absolute;left:0;top:0}   /* la etiqueta va en la esquina de la hoja, no en el centro */
-  #printArea.etqs .etq{break-after:page;page-break-after:always;box-shadow:none}
-  #printArea.etqs .etq:last-child{break-after:auto;page-break-after:auto}
+  #printArea.etqs .etq{box-shadow:none}
+  /* cada hoja carta lleva 6 etiquetas (2 columnas x 3 renglones) */
+  #printArea.etqs .etqpag{display:grid;grid-template-columns:76mm 76mm;gap:4mm;align-content:start;break-after:page;page-break-after:always}
+  #printArea.etqs .etqpag:last-child{break-after:auto;page-break-after:auto}
 }
 body.ventas nav.tabs, body.ventas #adminBtn, body.ventas .locwrap, body.ventas .bin, body.ventas #vLoc, body.ventas #vLocEdit, body.ventas #vDel, body.ventas #vMain, body.ventas #vEtq, body.ventas #etqN, body.ventas .thumbs .pri, body.ventas #cpClear { display: none !important; }
 
@@ -2668,10 +2670,12 @@ function etqImprimir(it, n = 1) {
   const x = etqPartes(it), o = { pieza: x.pieza, veh: x.veh, anos: x.anos, q: 1, w: ETQ_CM.w, h: ETQ_CM.h };
   let a = document.getElementById('printArea'); if (a) a.remove();
   a = document.createElement('div'); a.id = 'printArea'; a.className = 'etqs medir';
-  const una = etqHtml(it, o); a.innerHTML = una.repeat(Math.max(1, n));   // una etiqueta por hoja, todas iguales
+  const una = etqHtml(it, o), N = Math.max(1, n); let h = '';   // todas iguales, 6 por hoja carta
+  for (let i = 0; i < N; i++) { if (i % 6 === 0) h += (i ? '</div>' : '') + '<div class="etqpag">'; h += una; }
+  a.innerHTML = h + '</div>';
   document.body.appendChild(a); etqAjusta(a.querySelector('.etq')); a.classList.remove('medir');   // se mide fuera de la vista para que el texto quepa
   // Se imprime en papel normal (carta/A4): la etiqueta queda en la esquina superior izquierda, con su contorno para recortar
-  const stl = document.createElement('style'); stl.id = 'pgStyle'; stl.textContent = `@page{size:auto;margin:6mm}`; document.head.appendChild(stl);
+  const stl = document.createElement('style'); stl.id = 'pgStyle'; stl.textContent = `@page{size:letter;margin:6mm}`; document.head.appendChild(stl);
   document.body.classList.add('printing', 'etiquetas');
   const fin = () => { document.body.classList.remove('printing', 'etiquetas'); const t = document.getElementById('pgStyle'); if (t) t.remove(); window.removeEventListener('afterprint', fin); };
   window.addEventListener('afterprint', fin);
