@@ -1267,7 +1267,7 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
 /* =====================================================================
    CONFIGURACIÓN: pega aquí la URL de tu Apps Script (termina en /exec)
    ===================================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbwKE09C7e-fFDFkTObzvEAFQ12IrHnWLUlBu4kKqk0fj3hgwDQZzDcwhD6Rm4WJjH9n/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxg07A1ti5vaBeIBmH2c-FiADlI244JjLSRwjumtV5SSIeCDLxkuXRCiQEe1s4G00U1/exec';
 const SERVER_MIN = 44;   // versión mínima de Code.gs que necesita esta web
 /* Botón «atrás» del teléfono: cierra la ventana que está abierta en vez de salirse de la app. */
 const ATRAS = { pila: [], armado: false, saltar: 0, capa: () => false, cerrarCapa: () => {}, sync: () => {} };
@@ -2670,10 +2670,16 @@ function etqImprimir(it, n = 1) {
   const x = etqPartes(it), o = { pieza: x.pieza, veh: x.veh, anos: x.anos, q: 1, w: ETQ_CM.w, h: ETQ_CM.h };
   let a = document.getElementById('printArea'); if (a) a.remove();
   a = document.createElement('div'); a.id = 'printArea'; a.className = 'etqs medir';
-  const una = etqHtml(it, o), N = Math.max(1, n); let h = '';   // todas iguales, 6 por hoja carta
-  for (let i = 0; i < N; i++) { if (i % 6 === 0) h += (i ? '</div>' : '') + '<div class="etqpag">'; h += una; }
-  a.innerHTML = h + '</div>';
-  document.body.appendChild(a); etqAjusta(a.querySelector('.etq')); a.classList.remove('medir');   // se mide fuera de la vista para que el texto quepa
+  // Una etiqueta se ajusta (texto grande que quepa) y luego se copia: todas quedan igual de grandes
+  const tmp = document.createElement('div'); tmp.innerHTML = etqHtml(it, o);
+  const lab = tmp.firstElementChild;
+  a.appendChild(lab); document.body.appendChild(a); etqAjusta(lab);   // se mide fuera de la vista para que el texto quepa
+  const N = Math.max(1, n); let pag = null; a.innerHTML = '';
+  for (let i = 0; i < N; i++) {   // 6 por hoja carta
+    if (i % 6 === 0) { pag = document.createElement('div'); pag.className = 'etqpag'; a.appendChild(pag); }
+    pag.appendChild(lab.cloneNode(true));
+  }
+  a.classList.remove('medir');
   // Se imprime en papel normal (carta/A4): la etiqueta queda en la esquina superior izquierda, con su contorno para recortar
   const stl = document.createElement('style'); stl.id = 'pgStyle'; stl.textContent = `@page{size:letter;margin:6mm}`; document.head.appendChild(stl);
   document.body.classList.add('printing', 'etiquetas');
@@ -3899,7 +3905,7 @@ function drawMueDet() {
     const acts = x.e !== 'ok'
       ? `<button class="mb ok" data-mq="${esc(x.c)}">Poner cantidad</button><button class="mini" data-ml="${esc(x.c)}">Cambiar ubicación</button>`
       : `<span class="tag good">${x.q != null ? x.q + ' PCS' : 'Contado'}</span><button class="mini" data-mq="${esc(x.c)}">Cambiar</button><button class="mini" data-ml="${esc(x.c)}">Cambiar ubicación</button><button class="mini" data-me="pend" data-c="${esc(x.c)}">Deshacer</button>`;
-    return `<div class="mit${cero ? ' cero' : ''}"><div><b>${esc(it ? it.d : x.c)}</b><small class="mcod">${codNeg(x.c)}${lo ? ' + ' + esc(lo.cods.join(' + ')) : ''}</small><div class="bins">${sis}${dif}${bins}</div></div><div class="acts">${acts}</div></div>`;
+    return `<div class="mit${cero ? ' cero' : ''}"><div><b>${esc(it ? it.d : x.c)}</b><small class="mcod">${codNeg(x.c)}${lo ? ' + ' + esc(lo.cods.join(' + ')) : ''}</small>${x.e === 'ok' && x.t ? `<small>Contado: ${esc(mueFecha(x.t))}</small>` : ''}<div class="bins">${sis}${dif}${bins}</div></div><div class="acts">${acts}</div></div>`;
   }).join('') + '</div>' : `<div class="empty-state"><h2>${MUE.filt === 'pend' ? (s.total ? '¡No quedan pendientes!' : 'Muestreo vacío') : 'Nada por aquí'}</h2></div>`;
   $('#mueMore').hidden = list.length <= MUE.show;
 }
