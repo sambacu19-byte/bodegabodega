@@ -446,7 +446,7 @@ body.locked header.mast,body.locked #catTools,body.locked main{display:none}
 #printArea.mue table.mt tfoot td{font-weight:700;border-top:1pt solid #000}
 #printArea.mue .mfoot{margin-top:3px;color:#000;font-size:6.8pt;text-align:right}
 /* Etiqueta del producto: blanca, letra negra angosta y código de barras */
-.etq{width:76mm;height:76mm;background:#fff;color:#000;padding:2.4mm 2.8mm 1.6mm;display:flex;flex-direction:column;overflow:hidden;font-family:Arial,'Helvetica Neue',Helvetica,Roboto,sans-serif;line-height:1.02;text-transform:uppercase}
+.etq{width:76mm;height:76mm;box-sizing:border-box;border:.35mm solid #000;background:#fff;color:#000;padding:2.4mm 2.8mm 1.6mm;display:flex;flex-direction:column;overflow:hidden;font-family:Arial,'Helvetica Neue',Helvetica,Roboto,sans-serif;line-height:1.02;text-transform:uppercase}
 .etq .et{flex:1;min-height:0;overflow:hidden}
 .etq .ex{width:128%;height:100%;display:flex;flex-direction:column;transform:scaleX(.78);transform-origin:0 0;overflow:hidden;overflow-wrap:anywhere}
 .etq .ep{font-weight:700}
@@ -516,7 +516,8 @@ body{overflow-x:hidden}
   #printArea tr{break-inside:avoid}
   #printArea,#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body.printing #printArea.etqs{padding:0!important;margin:0!important;background:#fff}
-  body.printing.etiquetas{min-height:0!important;padding:0!important}   /* si no, el alto de la pantalla agrega una hoja en blanco */
+  body.printing.etiquetas{min-height:0!important;padding:0!important;margin:0!important}   /* si no, el alto de la pantalla agrega una hoja en blanco */
+  body.printing.etiquetas #printArea.etqs{position:absolute;left:0;top:0}   /* la etiqueta va en la esquina de la hoja, no en el centro */
   #printArea.etqs .etq{break-after:page;page-break-after:always;box-shadow:none}
   #printArea.etqs .etq:last-child{break-after:auto;page-break-after:auto}
 }
@@ -1262,7 +1263,7 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
 /* =====================================================================
    CONFIGURACIÓN: pega aquí la URL de tu Apps Script (termina en /exec)
    ===================================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbygb-fpJv-zjxCI0U7xJikripqE0TGJS9ZMjAs9WkPZ8wQeu9kE94gidRxKf_hQUuFc/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbywCk2xAA-MV3vG1CK3OO0pcXv_at7FwueBOgOpqcsqGjV9csf-BRFNk7kVJpzw4krm/exec';
 const SERVER_MIN = 44;   // versión mínima de Code.gs que necesita esta web
 /* Botón «atrás» del teléfono: cierra la ventana que está abierta en vez de salirse de la app. */
 const ATRAS = { pila: [], armado: false, saltar: 0, capa: () => false, cerrarCapa: () => {}, sync: () => {} };
@@ -2662,7 +2663,8 @@ function etqImprimir(it) {
   let a = document.getElementById('printArea'); if (a) a.remove();
   a = document.createElement('div'); a.id = 'printArea'; a.className = 'etqs medir'; a.innerHTML = etqHtml(it, o);
   document.body.appendChild(a); etqAjusta(a.querySelector('.etq')); a.classList.remove('medir');   // se mide fuera de la vista para que el texto quepa
-  const stl = document.createElement('style'); stl.id = 'pgStyle'; stl.textContent = `@page{size:${o.w * 10}mm ${o.h * 10}mm;margin:0}`; document.head.appendChild(stl);
+  // Se imprime en papel normal (carta/A4): la etiqueta queda en la esquina superior izquierda, con su contorno para recortar
+  const stl = document.createElement('style'); stl.id = 'pgStyle'; stl.textContent = `@page{size:auto;margin:6mm}`; document.head.appendChild(stl);
   document.body.classList.add('printing', 'etiquetas');
   const fin = () => { document.body.classList.remove('printing', 'etiquetas'); const t = document.getElementById('pgStyle'); if (t) t.remove(); window.removeEventListener('afterprint', fin); };
   window.addEventListener('afterprint', fin);
@@ -3813,11 +3815,15 @@ function mueLocal(m, x) {
 }
 // Si hay un Excel de existencias más nuevo, los productos que aún no se cuentan toman la cantidad nueva (los ya contados conservan la que tenían al contarlos).
 // Con las mismas existencias solo se corrige la cuenta si cambió (por ejemplo, ahora se suma la compra local), también en los cerrados.
+// Un producto que ya cuadró (contado y con la misma cantidad del sistema) conserva su cantidad del sistema,
+// aunque cambien las existencias: así se queda cuadrado en el muestreo.
+const mueCuadra = x => x.e === 'ok' && x.q != null && x.s != null && x.q === x.s;
 function mueStkAuto(m) {
   if (!STK.t || !m) return false;
   const cerrado = m.estado === 'cerrado';
   let ch = false; const sis = mueSisF(m);
   m.items.forEach(x => {
+    if (mueCuadra(x)) return;
     const sf = x.sf || m.sf || 0;
     if (sf > STK.t) return;
     if (sf === STK.t) { const r = sis(x.c); if (r.q !== null && (r.q !== x.s || r.l !== (x.sl == null ? null : x.sl))) { x.s = r.q; x.sl = r.l; x.sf = STK.t; ch = true; } return; }
@@ -3856,7 +3862,7 @@ $('#mueStk').addEventListener('click', async e => {
   if (MUE.cur !== m) return;
   if (!STK.t) { toast('No hay existencias cargadas', 3000); drawMueStk(m); return; }
   if (m.items.every(x => (x.sf || m.sf || 0) >= STK.t)) { toast('Ya están al día', 2200); drawMueStk(m); return; }
-  const sis = mueSisF(m); m.items.forEach(x => { const r = sis(x.c); if (r.q !== null) { x.s = r.q; x.sl = r.l; x.sf = STK.t; } }); m.sf = STK.t; mueTouch(m); drawMueDet();
+  const sis = mueSisF(m); m.items.forEach(x => { if (mueCuadra(x)) return; const r = sis(x.c); if (r.q !== null) { x.s = r.q; x.sl = r.l; x.sf = STK.t; } }); m.sf = STK.t; mueTouch(m); drawMueDet();
   toast('Existencias actualizadas', 2500);
 });
 function drawMueDet() {
