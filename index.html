@@ -458,6 +458,7 @@ body.locked header.mast,body.locked #catTools,body.locked main{display:none}
 .etq .ec{font-size:var(--fc);margin-top:.7mm;letter-spacing:.02em;white-space:nowrap;text-transform:none}
 .etq .ef{align-self:stretch;display:flex;justify-content:space-between;font-size:var(--ff);margin-top:.6mm;white-space:nowrap}
 .etq .esb{font-size:var(--fc);text-transform:none;text-align:center;padding:2mm 0}
+.etqn{display:flex;align-items:center;gap:10px;margin:8px 0}.etqn b{min-width:2ch;text-align:center;font-size:1.1em}
 #printArea.medir{display:block!important;position:absolute!important;left:-10000px!important;top:0!important;visibility:hidden!important}
 /* Teléfonos angostos: nada debe salirse de la pantalla */
 body{overflow-x:hidden}
@@ -521,7 +522,7 @@ body{overflow-x:hidden}
   #printArea.etqs .etq{break-after:page;page-break-after:always;box-shadow:none}
   #printArea.etqs .etq:last-child{break-after:auto;page-break-after:auto}
 }
-body.ventas nav.tabs, body.ventas #adminBtn, body.ventas .locwrap, body.ventas .bin, body.ventas #vLoc, body.ventas #vLocEdit, body.ventas #vDel, body.ventas #vMain, body.ventas #vEtq, body.ventas .thumbs .pri, body.ventas #cpClear { display: none !important; }
+body.ventas nav.tabs, body.ventas #adminBtn, body.ventas .locwrap, body.ventas .bin, body.ventas #vLoc, body.ventas #vLocEdit, body.ventas #vDel, body.ventas #vMain, body.ventas #vEtq, body.ventas #etqN, body.ventas .thumbs .pri, body.ventas #cpClear { display: none !important; }
 
 /* =====================================================================
    Aspecto de la app (misma paleta de colores)
@@ -1036,6 +1037,7 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
       <div class="locline"><span id="vLoc"></span><button class="mini" id="vLocEdit" hidden>Ubicaciones</button></div>
       <small class="vwhen" id="vWhen" hidden></small>
       <button class="btn" id="vShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg><span>Compartir</span></button>
+      <div class="etqn" id="etqN"><span>Etiquetas</span><button class="mini" id="etqMenos" aria-label="Quitar una etiqueta">−</button><b id="etqNum">1</b><button class="mini" id="etqMas" aria-label="Agregar una etiqueta">+</button></div>
       <button class="btn" id="vEtq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg><span>Imprimir etiqueta</span></button>
       <div class="editor" id="vEditor" hidden>
         <p id="vCount"></p>
@@ -1263,7 +1265,7 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
 /* =====================================================================
    CONFIGURACIÓN: pega aquí la URL de tu Apps Script (termina en /exec)
    ===================================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbywCk2xAA-MV3vG1CK3OO0pcXv_at7FwueBOgOpqcsqGjV9csf-BRFNk7kVJpzw4krm/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwKE09C7e-fFDFkTObzvEAFQ12IrHnWLUlBu4kKqk0fj3hgwDQZzDcwhD6Rm4WJjH9n/exec';
 const SERVER_MIN = 44;   // versión mínima de Code.gs que necesita esta web
 /* Botón «atrás» del teléfono: cierra la ventana que está abierta en vez de salirse de la app. */
 const ATRAS = { pila: [], armado: false, saltar: 0, capa: () => false, cerrarCapa: () => {}, sync: () => {} };
@@ -2657,11 +2659,16 @@ function etqAjusta(lab) {
   if (sobra > .3 && h0 < tope) svg.style.height = Math.min(tope, h0 + sobra).toFixed(2) + 'mm';
 }
 // Al tocar «Imprimir etiqueta»: se arma sola con los datos del producto y se manda a imprimir
-function etqImprimir(it) {
+let ETQN = 1;   // cuántas etiquetas de este producto se imprimen
+function etqCambia(d) { ETQN = Math.min(50, Math.max(1, ETQN + d)); $('#etqNum').textContent = ETQN; }
+$('#etqMenos').addEventListener('click', () => etqCambia(-1));
+$('#etqMas').addEventListener('click', () => etqCambia(1));
+function etqImprimir(it, n = 1) {
   if (!it) return;
   const x = etqPartes(it), o = { pieza: x.pieza, veh: x.veh, anos: x.anos, q: 1, w: ETQ_CM.w, h: ETQ_CM.h };
   let a = document.getElementById('printArea'); if (a) a.remove();
-  a = document.createElement('div'); a.id = 'printArea'; a.className = 'etqs medir'; a.innerHTML = etqHtml(it, o);
+  a = document.createElement('div'); a.id = 'printArea'; a.className = 'etqs medir';
+  const una = etqHtml(it, o); a.innerHTML = una.repeat(Math.max(1, n));   // una etiqueta por hoja, todas iguales
   document.body.appendChild(a); etqAjusta(a.querySelector('.etq')); a.classList.remove('medir');   // se mide fuera de la vista para que el texto quepa
   // Se imprime en papel normal (carta/A4): la etiqueta queda en la esquina superior izquierda, con su contorno para recortar
   const stl = document.createElement('style'); stl.id = 'pgStyle'; stl.textContent = `@page{size:auto;margin:6mm}`; document.head.appendChild(stl);
@@ -2670,7 +2677,7 @@ function etqImprimir(it) {
   window.addEventListener('afterprint', fin);
   setTimeout(() => { try { window.print(); } catch (e) { fin(); toast('Este navegador no puede imprimir', 3500); } }, 120);
 }
-$('#vEtq').addEventListener('click', () => { if (cur) etqImprimir(cur); });
+$('#vEtq').addEventListener('click', () => { if (cur) etqImprimir(cur, ETQN); });
 
 // La foto principal es la primera: la que sale en el catálogo
 $('#vMain').addEventListener('click', async () => {
