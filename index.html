@@ -1267,7 +1267,7 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
 /* =====================================================================
    CONFIGURACIÓN: pega aquí la URL de tu Apps Script (termina en /exec)
    ===================================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxg07A1ti5vaBeIBmH2c-FiADlI244JjLSRwjumtV5SSIeCDLxkuXRCiQEe1s4G00U1/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzZBQ2gj7hnQxEWwW5sUPJLKJF7ge37YnoNcTEnhKqXa3n9OMaLAeLC8CuU4-op52ac/exec';
 const SERVER_MIN = 44;   // versión mínima de Code.gs que necesita esta web
 /* Botón «atrás» del teléfono: cierra la ventana que está abierta en vez de salirse de la app. */
 const ATRAS = { pila: [], armado: false, saltar: 0, capa: () => false, cerrarCapa: () => {}, sync: () => {} };
@@ -3904,8 +3904,8 @@ function drawMueDet() {
     const dif = sfx && x.e === 'ok' && x.q != null && x.s != null ? (x.q === x.s ? '<span class="tag good">Cuadra</span>' : `<span class="tag bad">Diferencia ${x.q - x.s > 0 ? '+' : ''}${Math.round((x.q - x.s) * 100) / 100}</span>`) : '';
     const acts = x.e !== 'ok'
       ? `<button class="mb ok" data-mq="${esc(x.c)}">Poner cantidad</button><button class="mini" data-ml="${esc(x.c)}">Cambiar ubicación</button>`
-      : `<span class="tag good">${x.q != null ? x.q + ' PCS' : 'Contado'}</span><button class="mini" data-mq="${esc(x.c)}">Cambiar</button><button class="mini" data-ml="${esc(x.c)}">Cambiar ubicación</button><button class="mini" data-me="pend" data-c="${esc(x.c)}">Deshacer</button>`;
-    return `<div class="mit${cero ? ' cero' : ''}"><div><b>${esc(it ? it.d : x.c)}</b><small class="mcod">${codNeg(x.c)}${lo ? ' + ' + esc(lo.cods.join(' + ')) : ''}</small>${x.e === 'ok' && x.t ? `<small>Contado: ${esc(mueFecha(x.t))}</small>` : ''}<div class="bins">${sis}${dif}${bins}</div></div><div class="acts">${acts}</div></div>`;
+      : `<div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span class="tag good">${x.q != null ? x.q + ' PCS' : 'Contado'}</span>${x.t ? `<small>Contado: ${esc(mueFecha(x.t))}</small>` : ''}</div><button class="mini" data-mq="${esc(x.c)}">Cambiar</button><button class="mini" data-ml="${esc(x.c)}">Cambiar ubicación</button><button class="mini" data-me="pend" data-c="${esc(x.c)}">Deshacer</button>`;
+    return `<div class="mit${cero ? ' cero' : ''}"><div><b>${esc(it ? it.d : x.c)}</b><small class="mcod">${codNeg(x.c)}${lo ? ' + ' + esc(lo.cods.join(' + ')) : ''}</small><div class="bins">${sis}${dif}${bins}</div></div><div class="acts">${acts}</div></div>`;
   }).join('') + '</div>' : `<div class="empty-state"><h2>${MUE.filt === 'pend' ? (s.total ? '¡No quedan pendientes!' : 'Muestreo vacío') : 'Nada por aquí'}</h2></div>`;
   $('#mueMore').hidden = list.length <= MUE.show;
 }
