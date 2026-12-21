@@ -824,6 +824,7 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
           <button class="btn" id="resBtn" style="flex:none;height:44px" hidden>Resumen por auxiliar</button>
           <button class="btn" id="stkBtn" style="flex:none;height:44px" hidden>Existencias del sistema</button>
           <button class="btn tape" id="mueStart" style="flex:none;height:44px">Iniciar muestreo</button>
+          <button class="btn" id="mueGen" style="flex:none;height:44px">Imprimir muestreo general</button>
         </div>
       </div>
       <div class="dchips" id="mueTabs" style="margin:10px 0"></div>
@@ -3893,7 +3894,7 @@ function drawMueDet() {
   $('#mueSeg').innerHTML = [['pend', 'Pendientes', s.pe], ['ok', 'Contados', s.ok], ['todos', 'Todos', s.total]]
     .map(([k, t, n]) => `<button class="seg-b" data-f="${k}" aria-pressed="${MUE.filt === k}">${t} ${n}</button>`).join('');
   if (MUE.filt === 'falta') MUE.filt = 'pend';
-  let list = m.items.filter(x => MUE.filt === 'todos' || (MUE.filt === 'pend' ? x.e !== 'ok' : x.e === 'ok'));
+  let list = mueJuntaL(m.items, x => x.c, x => { const t = CODEMAP_get(x.c); return t ? t.d : ''; }).filter(x => MUE.filt === 'todos' || (MUE.filt === 'pend' ? x.e !== 'ok' : x.e === 'ok'));
   if (MUE.filt === 'ok') list = list.slice().sort((a, b) => (b.t || 0) - (a.t || 0));
   const part = list.slice(0, MUE.show);
   $('#mueItems').innerHTML = part.length ? '<div class="mbox">' + part.map(x => {
@@ -3959,8 +3960,20 @@ $('#mueClose').addEventListener('click', () => {
 });
 
 /* ---------- Imprimir y Excel de un muestreo (carta horizontal) ---------- */
+// Los productos con código «-L» (compra local) quedan justo debajo de su producto normal (misma descripción). Son líneas separadas, cada una con su cantidad.
+function mueJuntaL(arr, cod, desc) {
+  const esL = c => /-L$/i.test(String(c).trim());
+  const normal = new Map();
+  arr.forEach(x => { const c = cod(x); if (!esL(c)) { const d = desc(x); if (d && !normal.has(d)) normal.set(d, c); } });
+  const colgados = new Map(), fuera = new Set();
+  arr.forEach(x => { const c = cod(x); if (!esL(c)) return; const n = normal.get(desc(x)); if (!n) return; if (!colgados.has(n)) colgados.set(n, []); colgados.get(n).push(x); fuera.add(x); });
+  if (!fuera.size) return arr;
+  const out = [];
+  arr.forEach(x => { if (fuera.has(x)) return; out.push(x); (colgados.get(cod(x)) || []).forEach(l => out.push(l)); });
+  return out;
+}
 function mueDoc(m) {
-  const rows = m.items.map((x, i) => {
+  const rows = mueJuntaL(m.items, x => x.c, x => { const t = CODEMAP_get(x.c); return t ? t.d : ''; }).map((x, i) => {
     const it = CODEMAP_get(x.c);
     const ub = it && it.ubs && it.ubs.length ? it.ubs.slice().reverse().slice(0, 3).map(b => b.u + (b.q != null ? ' (' + b.q + ' PCS)' : '')).join(' / ') : (x.u || '');
     const ok = x.e === 'ok', q = ok && x.q != null ? x.q : null, sv = x.s == null ? null : x.s, lo = mueLocal(m, x);
@@ -4018,6 +4031,49 @@ function mueImprimir(m, soloDif) {
   window.addEventListener('afterprint', fin);
   setTimeout(() => { try { window.print(); } catch (e) { fin(); toast('Este navegador no puede imprimir', 3500); } }, 120);
 }
+// Muestreo general: todos los productos de la empresa. Se agrupan por la clave del inicio del código (BPF, TOL...),
+// cada grupo empieza en hoja nueva con su título (sale de las descripciones), y se ponen 2 productos por renglón para gastar menos papel.
+function generalImprimir() {
+  if (!DATA.length) { toast('Todavía no hay productos cargados', 2500); return; }
+  const clave = c => (String(c).split('-')[0] || '').trim().toUpperCase() || 'OTROS';
+  const G = new Map();
+  DATA.forEach(p => { const k = clave(p.c); if (!G.has(k)) G.set(k, []); G.get(k).push(p); });
+  const palabras = d => String(d).toUpperCase().split(/\s+/).filter(Boolean);
+  const titulo = arr => {   // palabras iguales al inicio de todas las descripciones del grupo (máximo 3)
+    const L = arr.map(p => palabras(p.d)), base = L[0] || []; let n = 0;
+    while (n < 2 && n < base.length && L.every(w => w[n] === base[n])) n++;
+    const t = (n ? base.slice(0, n) : base.slice(0, 1)).join(' ').toLowerCase();
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Productos';
+  };
+  const celda = p => `<td class="gc">${codNeg(p.c)}</td><td class="gd">${esc(p.d)}</td><td class="gn"></td>`;
+  const secciones = [...G.keys()].sort(cmpNat).map(k => {
+    const arr = mueJuntaL(G.get(k).slice().sort((a, b) => cmpNat(a.c, b.c)), p => p.c, p => p.d), filas = [];
+    for (let i = 0; i < arr.length; i += 2) filas.push(`<tr>${celda(arr[i])}${arr[i + 1] ? celda(arr[i + 1]) : '<td colspan="3"></td>'}</tr>`);
+    return `<section class="gs"><h2>Muestreo de ${esc(titulo(arr))} <small>${esc(k)} · ${arr.length} productos</small></h2><table><tbody>${filas.join('')}</tbody></table></section>`;
+  }).join('');
+  let a = document.getElementById('printArea'); if (a) a.remove();
+  a = document.createElement('div'); a.id = 'printArea'; a.className = 'gen';
+  a.innerHTML = secciones + `<div class="gfoot">Multipart Bodega · muestreo general · impreso el ${esc(fCorta(Date.now()))}</div>`;
+  document.body.appendChild(a);
+  const css = `@page{size:letter;margin:8mm 8mm 9mm 8mm;@bottom-right{content:"Página " counter(page) " de " counter(pages);font:7.5pt Arial,sans-serif;color:#000}}
+  #printArea.gen{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:8.5pt;line-height:1.15}
+  #printArea.gen .gs+.gs{break-before:page;page-break-before:always}
+  #printArea.gen h2{font-size:12pt;margin:0 0 2mm;padding-bottom:1mm;border-bottom:.4mm solid #000;break-after:avoid}
+  #printArea.gen h2 small{font-size:8.5pt;font-weight:400;margin-left:2mm}
+  #printArea.gen table{width:100%;border-collapse:collapse;table-layout:fixed}
+  #printArea.gen td{padding:1.1mm 1.2mm;border-bottom:.2mm solid #888;vertical-align:middle;overflow:hidden}
+  #printArea.gen td.gc{width:31mm;font-size:8pt;font-weight:700;white-space:nowrap}
+  #printArea.gen td.gd{font-size:8pt}
+  #printArea.gen td.gn{width:14mm;border-left:.3mm solid #000}
+  #printArea.gen td.gc+td.gd+td.gn+td.gc{border-left:.6mm solid #000}
+  #printArea.gen .gfoot{font-size:7pt;margin-top:3mm}`;
+  const stl = document.createElement('style'); stl.id = 'pgStyle'; stl.textContent = css; document.head.appendChild(stl);
+  document.body.classList.add('printing');
+  const fin = () => { document.body.classList.remove('printing'); const t = document.getElementById('pgStyle'); if (t) t.remove(); window.removeEventListener('afterprint', fin); };
+  window.addEventListener('afterprint', fin);
+  setTimeout(() => { try { window.print(); } catch (e) { fin(); toast('Este navegador no puede imprimir', 3500); } }, 120);
+}
+$('#mueGen').addEventListener('click', generalImprimir);
 const EXCELJS_URL = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
 function loadExcelJS() {
   return new Promise((res, rej) => {
