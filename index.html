@@ -930,12 +930,13 @@ dialog::backdrop{background:rgba(4,2,10,.62);backdrop-filter:none}
 
 <dialog id="mprDlg" aria-label="Imprimir muestreo">
   <div class="pin-box">
-    <h2>Imprimir muestreo</h2>
+    <h2 tabindex="-1">Imprimir muestreo</h2>
+    <input class="sm" id="mprQuien" placeholder="Quién hará el muestreo" maxlength="40" aria-label="Quién hará el muestreo" hidden style="margin-bottom:8px">
     <div style="display:flex;flex-direction:column;gap:8px">
       <button class="btn tape" id="mprDif" style="flex:none"></button>
       <button class="btn" id="mprTodo" style="flex:none"></button>
     </div>
-    <p class="soft">Con diferencia: los que ya contaste y no cuadran con la cantidad del sistema.</p>
+    <p class="soft" id="mprNota">Con diferencia: los que ya contaste y no cuadran con la cantidad del sistema.</p>
     <button class="btn" id="mprNo">Cancelar</button>
   </div>
 </dialog>
@@ -3975,7 +3976,7 @@ function mueJuntaL(arr, cod, desc) {
   arr.forEach(x => { if (fuera.has(x)) return; out.push(x); (colgados.get(x) || []).forEach(l => out.push(l)); });
   return out;
 }
-function mueDoc(m) {
+function mueDoc(m, quien) {
   const rows = mueJuntaL(m.items, x => x.c, x => { const t = CODEMAP_get(x.c); return t ? t.d : ''; }).map((x, i) => {
     const it = CODEMAP_get(x.c);
     const ub = it && it.ubs && it.ubs.length ? it.ubs.slice().reverse().slice(0, 3).map(b => b.u + (b.q != null ? ' (' + b.q + ' PCS)' : '')).join(' / ') : (x.u || '');
@@ -3989,7 +3990,7 @@ function mueDoc(m) {
   return {
     rows, st, ult, pzSis, pzCont, difs, cuadran, f,
     title: m.nombre,
-    l1: `${sucInfo(SES.suc).nombre} · Auxiliar: ${usrVis(m.usuario)} · Inicio: ${mueFecha(m.inicio)} · ${m.estado === 'cerrado' ? 'Cerrado' : 'Abierto'}`,
+    l1: `${sucInfo(SES.suc).nombre} · Auxiliar: ${quien || usrVis(m.usuario)} · Inicio: ${mueFecha(m.inicio)} · ${m.estado === 'cerrado' ? 'Cerrado' : 'Abierto'}`,
     l2: ult ? `Cantidad del sistema: ${stkCuando(ult)}` : 'Sin existencias del sistema en este muestreo',
     l3: `Contados ${st.ok} de ${st.total} · ${st.pe} pendientes · ${pzCont} PCS contadas` + (ult ? ` · ${difs} con diferencia · ${cuadran} cuadran` : ''),
     nombreArchivo: 'Muestreo - ' + m.nombre.replace(/[\\/:*?"<>|]+/g, ' ').trim() + ' - ' + f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0')
@@ -4011,8 +4012,8 @@ function mueOrientacion(a) {
   a.classList.remove('medir'); a.style.width = '';
   return v < h ? 'portrait' : 'landscape';
 }
-function mueImprimir(m, soloDif) {
-  const d = mueDoc(m), rows = soloDif ? d.rows.filter(r => r.dif !== null && r.dif !== 0) : d.rows;
+function mueImprimir(m, soloDif, quien) {
+  const d = mueDoc(m, quien), rows = soloDif ? d.rows.filter(r => r.dif !== null && r.dif !== 0) : d.rows;
   const suma = k => Math.round(rows.reduce((a, r) => a + (r[k] || 0), 0) * 100) / 100;
   const pzSis = soloDif ? suma('s') : d.pzSis, pzCont = soloDif ? suma('q') : d.pzCont;
   let a = document.getElementById('printArea'); if (a) a.remove();
@@ -4048,21 +4049,32 @@ function generalImprimir() {
   const G = new Map(), vistos = new Set();
   IDX.forEach(it => { const c = mueCod(it.c); if (vistos.has(c)) return; vistos.add(c); const k = clave(c); if (!G.has(k)) G.set(k, []); G.get(k).push(c); });
   const palabras = d => String(d).toUpperCase().split(/\s+/).filter(Boolean);
-  const titulo = cods => {   // palabras iguales al inicio de todas las descripciones del grupo (máximo 2)
-    const L = cods.map(c => { const t = CODEMAP_get(c); return palabras(t ? t.d : ''); }), base = L[0] || []; let n = 0;
-    while (n < 2 && n < base.length && L.every(w => w[n] === base[n])) n++;
-    const t = (n ? base.slice(0, n) : base.slice(0, 1)).join(' ').toLowerCase();
-    return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Productos';
+  const descDe = c => { const t = CODEMAP_get(c); return t ? t.d : ''; };
+  const CON = /^(DE|DEL|PARA|CON|Y|EN|LA|EL|LOS|LAS|A)$/;   // palabras de enlace: un título no puede terminar en una de ellas
+  const bonito = ps => ps.map(w => SHOW[nk(w)] || w.toLowerCase()).join(' ').replace(/^./, s => s.toUpperCase());
+  const comun = cods => {   // palabras iguales al inicio de todas las descripciones (máximo 3)
+    const L = cods.map(c => palabras(descDe(c))), base = L[0] || []; let n = 0;
+    while (n < 3 && n < base.length && L.every(w => w[n] === base[n])) n++;
+    return base.slice(0, n || 1);
   };
-  const ahora = Date.now();
-  const bloques = [...G.keys()].sort(cmpNat).map(k => {
-    const cods = G.get(k).slice().sort(cmpNat), nom = 'Muestreo de ' + titulo(cods);
-    const m = { id: 'general', nombre: nom, usuario: SES.usuario || 'OWNER', inicio: ahora, estado: 'abierto', sf: STK.t || 0,
-      items: cods.map(c => ({ c, e: 'pend', u: '', t: 0, q: null, s: null, sf: STK.t || 0 })) };
-    const sis = mueSisF(m); m.items.forEach(x => { const r = sis(x.c); x.s = r.q; x.sl = r.l; });
-    const d = mueDoc(m);
-    d.l1 = `${sucInfo(SES.suc).nombre} · Muestreo general · ${cods.length} productos · Clave ${k}`;
-    return mueBloque(d, d.rows, d.pzSis, d.pzCont, false);
+  // Si el título queda cortado en «de», el grupo mezcla piezas distintas (Bracket de bumper / Bracket de halógena): se parte por pieza.
+  const partes = cods => {
+    const t = comun(cods);
+    if (!CON.test(t[t.length - 1] || '')) return [[bonito(t), cods]];
+    const M = new Map();
+    cods.forEach(c => { const w = palabras(descDe(c)), n = Math.min(CON.test(w[1] || '') ? 3 : 2, w.length), k = w.slice(0, n).join(' '); if (!M.has(k)) M.set(k, []); M.get(k).push(c); });
+    return [...M.keys()].sort().map(k => [bonito(k.split(' ')), M.get(k)]);
+  };
+  const ahora = Date.now(), bloques = [];
+  [...G.keys()].sort(cmpNat).forEach(k => {
+    partes(G.get(k).slice().sort(cmpNat)).forEach(([tit, cods]) => {
+      const m = { id: 'general', nombre: 'Muestreo de ' + tit, usuario: SES.usuario || 'OWNER', inicio: ahora, estado: 'abierto', sf: STK.t || 0,
+        items: cods.map(c => ({ c, e: 'pend', u: '', t: 0, q: null, s: null, sf: STK.t || 0 })) };
+      const sis = mueSisF(m); m.items.forEach(x => { const r = sis(x.c); x.s = r.q; x.sl = r.l; });
+      const d = mueDoc(m);
+      d.l1 = `${sucInfo(SES.suc).nombre} · Muestreo general · ${cods.length} productos`;
+      bloques.push(mueBloque(d, d.rows, d.pzSis, d.pzCont, false));
+    });
   });
   let a = document.getElementById('printArea'); if (a) a.remove();
   a = document.createElement('div'); a.id = 'printArea'; a.className = 'mue';
@@ -4134,15 +4146,26 @@ async function mueExcel(m) {
   b.disabled = false; b.textContent = t0;
 }
 $('#mueXls').addEventListener('click', () => { if (MUE.cur) mueExcel(MUE.cur); });
-// Si hay productos con diferencia, pregunta si imprimir todo o solo esos; si no hay, imprime todo como siempre
+// Pregunta antes de imprimir: el administrador puede poner el nombre de quien hará el muestreo (para que no salga «admin»),
+// y si hay productos con diferencia puede imprimir solo esos. Si no hay nada que preguntar, imprime todo como siempre.
+let MPR_QUIEN = '';
 $('#muePrint').addEventListener('click', () => {
   const m = MUE.cur; if (!m) return;
-  const d = mueDoc(m); if (!d.difs) { mueImprimir(m); return; }
+  const d = mueDoc(m), adm = isAdmin(); MPR_QUIEN = '';
+  if (!d.difs && !adm) { mueImprimir(m); return; }
+  $('#mprDif').hidden = !d.difs; $('#mprNota').hidden = !d.difs;
   $('#mprDif').textContent = `Solo con diferencia (${d.difs})`; $('#mprTodo').textContent = `Todo el muestreo (${d.rows.length})`;
-  $('#mprDlg').showModal();
+  const q = $('#mprQuien'); q.hidden = !adm; q.value = adm ? (LS_QUIEN() || '') : '';
+  $('#mprDlg').showModal(); $('#mprDlg h2').focus();
 });
-$('#mprDif').addEventListener('click', () => { $('#mprDlg').close(); if (MUE.cur) mueImprimir(MUE.cur, true); });
-$('#mprTodo').addEventListener('click', () => { $('#mprDlg').close(); if (MUE.cur) mueImprimir(MUE.cur); });
+const LS_QUIEN = () => { try { return localStorage.getItem('bodega_quien') || ''; } catch (e) { return ''; } };
+const mprImprime = soloDif => {
+  const q = $('#mprQuien').hidden ? '' : $('#mprQuien').value.trim();
+  if (!$('#mprQuien').hidden) { try { localStorage.setItem('bodega_quien', q); } catch (e) {} }
+  $('#mprDlg').close(); if (MUE.cur) mueImprimir(MUE.cur, soloDif, q);
+};
+$('#mprDif').addEventListener('click', () => mprImprime(true));
+$('#mprTodo').addEventListener('click', () => mprImprime(false));
 $('#mprNo').addEventListener('click', () => $('#mprDlg').close());
 $('#mueScan').addEventListener('click', () => { if (MUE.cur) openScanner('mues', ''); });
 function muesRead(text) {
