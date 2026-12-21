@@ -4065,17 +4065,23 @@ function generalImprimir() {
     cods.forEach(c => { const ps = pieza(c), k = ps.join(' '); if (!M.has(k)) M.set(k, []); M.get(k).push(c); });
     return [...M.keys()].sort().map(k => [bonito(k.split(' ')), M.get(k)]);
   };
+  // Excepción: los adornos de plástico no se separan por pieza ni por clave; van todos juntos en una sola sección, al final.
+  const esAdorno = c => { const ps = pieza(c).map(w => nk(w)); return /^adornos?$/.test(ps[0] || '') && ps.some(w => /^plasticos?$/.test(w)); };
+  const adornos = [];
+  [...G.keys()].forEach(k => { const todos = G.get(k), resto = todos.filter(c => !(esAdorno(c) && (adornos.push(c), true))); G.set(k, resto); });
   const ahora = Date.now(), bloques = [];
-  [...G.keys()].sort(cmpNat).forEach(k => {
-    partes(G.get(k).slice().sort(cmpNat)).forEach(([tit, cods]) => {
-      const m = { id: 'general', nombre: 'Muestreo de ' + tit, usuario: SES.usuario || 'OWNER', inicio: ahora, estado: 'abierto', sf: STK.t || 0,
-        items: cods.map(c => ({ c, e: 'pend', u: '', t: 0, q: null, s: null, sf: STK.t || 0 })) };
-      const sis = mueSisF(m); m.items.forEach(x => { const r = sis(x.c); x.s = r.q; x.sl = r.l; });
-      const d = mueDoc(m);
-      d.l1 = `${sucInfo(SES.suc).nombre} · Muestreo general · ${cods.length} productos`;
-      bloques.push(mueBloque(d, d.rows, d.pzSis, d.pzCont, false));
-    });
+  const armar = (k, tit, cods, extra) => {
+    const m = { id: 'general', nombre: 'Muestreo de ' + tit, usuario: SES.usuario || 'OWNER', inicio: ahora, estado: 'abierto', sf: STK.t || 0,
+      items: cods.map(c => ({ c, e: 'pend', u: '', t: 0, q: null, s: null, sf: STK.t || 0 })) };
+    const sis = mueSisF(m); m.items.forEach(x => { const r = sis(x.c); x.s = r.q; x.sl = r.l; });
+    const d = mueDoc(m);
+    d.l1 = `${sucInfo(SES.suc).nombre} · Muestreo general · ${cods.length} productos`;
+    bloques.push(mueBloque(d, d.rows, d.pzSis, d.pzCont, false));
+  };
+  [...G.keys()].sort(cmpNat).filter(k => G.get(k).length).forEach(k => {
+    partes(G.get(k).slice().sort(cmpNat)).forEach(([tit, cods]) => armar(k, tit, cods));
   });
+  if (adornos.length) armar('', 'Adornos de plástico', adornos.slice().sort(cmpNat));
   let a = document.getElementById('printArea'); if (a) a.remove();
   a = document.createElement('div'); a.id = 'printArea'; a.className = 'mue';
   a.innerHTML = bloques.join('');
