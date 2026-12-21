@@ -423,6 +423,7 @@ body.locked header.mast,body.locked #catTools,body.locked main{display:none}
 #printArea.mue{font-size:8.5pt;font-family:Cambria,'Times New Roman',Georgia,serif;color:#000;background:#fff}
 #printArea.mue *{font-family:Cambria,'Times New Roman',Georgia,serif!important}
 #printArea.mue .mw{width:fit-content;max-width:100%;margin:0 auto}
+#printArea.mue .mw+.mw{break-before:page;page-break-before:always}
 #printArea.mue .mh{border-bottom:1pt solid #000;padding-bottom:3px;margin-bottom:5px}
 #printArea.mue h1{font-size:12.5pt;line-height:1.15;margin:0 0 1px;color:#000;letter-spacing:.01em}
 #printArea.mue .mm{margin:0;color:#000;font-size:7.8pt;line-height:1.3}
@@ -3960,16 +3961,18 @@ $('#mueClose').addEventListener('click', () => {
 });
 
 /* ---------- Imprimir y Excel de un muestreo (carta horizontal) ---------- */
-// Los productos con código «-L» (compra local) quedan justo debajo de su producto normal (misma descripción). Son líneas separadas, cada una con su cantidad.
+// Los productos con código «-L» (compra local) van debajo de los códigos normales del mismo producto (misma descripción sin el lado):
+// primero los normales (izquierdo y derecho) y luego los -L. Son líneas separadas, cada una con su cantidad.
 function mueJuntaL(arr, cod, desc) {
   const esL = c => /-L$/i.test(String(c).trim());
-  const normal = new Map();
-  arr.forEach(x => { const c = cod(x); if (!esL(c)) { const d = desc(x); if (d && !normal.has(d)) normal.set(d, c); } });
+  const llave = d => String(d || '').toUpperCase().replace(/\(\s*L\s*\)/g, ' ').replace(/\b(IZQUIERDO|DERECHO|IZQ|DER)\b\.?/g, ' ').replace(/\s+/g, ' ').trim();
+  const ultimo = new Map();   // llave -> último producto normal de ese producto
+  arr.forEach(x => { const c = cod(x); if (!esL(c)) { const k = llave(desc(x)); if (k) ultimo.set(k, x); } });
   const colgados = new Map(), fuera = new Set();
-  arr.forEach(x => { const c = cod(x); if (!esL(c)) return; const n = normal.get(desc(x)); if (!n) return; if (!colgados.has(n)) colgados.set(n, []); colgados.get(n).push(x); fuera.add(x); });
+  arr.forEach(x => { if (!esL(cod(x))) return; const k = llave(desc(x)); if (!k || !ultimo.has(k)) return; const n = ultimo.get(k); if (!colgados.has(n)) colgados.set(n, []); colgados.get(n).push(x); fuera.add(x); });
   if (!fuera.size) return arr;
   const out = [];
-  arr.forEach(x => { if (fuera.has(x)) return; out.push(x); (colgados.get(cod(x)) || []).forEach(l => out.push(l)); });
+  arr.forEach(x => { if (fuera.has(x)) return; out.push(x); (colgados.get(x) || []).forEach(l => out.push(l)); });
   return out;
 }
 function mueDoc(m) {
@@ -4014,8 +4017,13 @@ function mueImprimir(m, soloDif) {
   const pzSis = soloDif ? suma('s') : d.pzSis, pzCont = soloDif ? suma('q') : d.pzCont;
   let a = document.getElementById('printArea'); if (a) a.remove();
   a = document.createElement('div'); a.id = 'printArea'; a.className = 'mue';
+  a.innerHTML = mueBloque(d, rows, pzSis, pzCont, soloDif);
+  document.body.appendChild(a);
+  mueLanza(a, soloDif ? ' · solo diferencias' : '');
+}
+function mueBloque(d, rows, pzSis, pzCont, soloDif) {
   const ubs = t => String(t || '').split(' / ').map(x => `<span class="nw">${esc(x)}</span>`).join(' / ');   // si no cabe, se parte entre ubicaciones, no a la mitad
-  a.innerHTML = `<div class="mw"><div class="mh"><h1>${esc(d.title)}</h1><p class="mm">${esc(d.l1)}<br>${esc(d.l2)}${soloDif ? `<br><b>Solo los que tienen diferencia con el sistema: ${rows.length} de ${d.st.ok} contados</b>` : ''}</p></div>
+  return `<div class="mw"><div class="mh"><h1>${esc(d.title)}</h1><p class="mm">${esc(d.l1)}<br>${esc(d.l2)}${soloDif ? `<br><b>Solo los que tienen diferencia con el sistema: ${rows.length} de ${d.st.ok} contados</b>` : ''}</p></div>
     <table class="mt">
     <thead><tr><th>CODIGO</th><th class="d1">DESCRIPCION</th><th class="ub">UBICACION</th><th class="n">CANTIDAD<br>SISTEMA</th><th class="f">FECHA</th><th class="n">CONTEO</th><th class="n">DIF.</th></tr></thead><tbody>` +
     rows.map(r => `<tr${r.cero ? ' class="cero"' : ''}><td class="cod">${codNeg(r.c)}${r.c2 ? `<small>+ ${esc(r.c2)}</small>` : ''}</td><td class="d1">${esc(r.d)}</td><td class="ub">${ubs(r.ub)}</td><td class="c n">${r.s === null ? '' : r.s}${r.sd ? `<small>${esc(r.sd)}</small>` : ''}</td><td class="f"></td>` +
@@ -4023,7 +4031,8 @@ function mueImprimir(m, soloDif) {
       `<td class="d n">${r.dif === null ? '' : (r.dif > 0 ? '+' : '') + r.dif}</td></tr>`).join('') +
     `</tbody><tfoot><tr><td colspan="3" class="n">TOTAL</td><td class="c n">${d.ult ? pzSis : ''}</td><td></td><td class="q n">${pzCont}</td><td></td></tr></tfoot></table>
     <div class="mfoot">Multipart Bodega · ${esc(d.title)}${soloDif ? ' · solo diferencias' : ''} · impreso el ${esc(fCorta(d.f.getTime()))}</div></div>`;
-  document.body.appendChild(a);
+}
+function mueLanza(a) {
   const ori = mueOrientacion(a), H = MUE_HOJA;
   const stl = document.createElement('style'); stl.id = 'pgStyle'; stl.textContent = `@page{size:letter ${ori};margin:${H.arriba}mm ${H.lado}mm ${H.abajo}mm;@bottom-right{content:"Página " counter(page) " de " counter(pages);font:7.5pt Cambria,Georgia,serif;color:#000}}`; document.head.appendChild(stl);
   document.body.classList.add('printing');
@@ -4031,47 +4040,35 @@ function mueImprimir(m, soloDif) {
   window.addEventListener('afterprint', fin);
   setTimeout(() => { try { window.print(); } catch (e) { fin(); toast('Este navegador no puede imprimir', 3500); } }, 120);
 }
-// Muestreo general: todos los productos de la empresa. Se agrupan por la clave del inicio del código (BPF, TOL...),
-// cada grupo empieza en hoja nueva con su título (sale de las descripciones), y se ponen 2 productos por renglón para gastar menos papel.
+// Muestreo general: todos los productos de la empresa, con el mismo formato del muestreo individual.
+// Se agrupan por la clave del inicio del código (BPF, TOL...); cada grupo es un bloque con su título y empieza en hoja nueva.
 function generalImprimir() {
-  if (!DATA.length) { toast('Todavía no hay productos cargados', 2500); return; }
+  if (!IDX.length) { toast('Todavía no hay productos cargados', 2500); return; }
   const clave = c => (String(c).split('-')[0] || '').trim().toUpperCase() || 'OTROS';
-  const G = new Map();
-  DATA.forEach(p => { const k = clave(p.c); if (!G.has(k)) G.set(k, []); G.get(k).push(p); });
+  const G = new Map(), vistos = new Set();
+  IDX.forEach(it => { const c = mueCod(it.c); if (vistos.has(c)) return; vistos.add(c); const k = clave(c); if (!G.has(k)) G.set(k, []); G.get(k).push(c); });
   const palabras = d => String(d).toUpperCase().split(/\s+/).filter(Boolean);
-  const titulo = arr => {   // palabras iguales al inicio de todas las descripciones del grupo (máximo 3)
-    const L = arr.map(p => palabras(p.d)), base = L[0] || []; let n = 0;
+  const titulo = cods => {   // palabras iguales al inicio de todas las descripciones del grupo (máximo 2)
+    const L = cods.map(c => { const t = CODEMAP_get(c); return palabras(t ? t.d : ''); }), base = L[0] || []; let n = 0;
     while (n < 2 && n < base.length && L.every(w => w[n] === base[n])) n++;
     const t = (n ? base.slice(0, n) : base.slice(0, 1)).join(' ').toLowerCase();
     return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Productos';
   };
-  const celda = p => `<td class="gc">${codNeg(p.c)}</td><td class="gd">${esc(p.d)}</td><td class="gn"></td>`;
-  const secciones = [...G.keys()].sort(cmpNat).map(k => {
-    const arr = mueJuntaL(G.get(k).slice().sort((a, b) => cmpNat(a.c, b.c)), p => p.c, p => p.d), filas = [];
-    for (let i = 0; i < arr.length; i += 2) filas.push(`<tr>${celda(arr[i])}${arr[i + 1] ? celda(arr[i + 1]) : '<td colspan="3"></td>'}</tr>`);
-    return `<section class="gs"><h2>Muestreo de ${esc(titulo(arr))} <small>${esc(k)} · ${arr.length} productos</small></h2><table><tbody>${filas.join('')}</tbody></table></section>`;
-  }).join('');
+  const ahora = Date.now();
+  const bloques = [...G.keys()].sort(cmpNat).map(k => {
+    const cods = G.get(k).slice().sort(cmpNat), nom = 'Muestreo de ' + titulo(cods);
+    const m = { id: 'general', nombre: nom, usuario: SES.usuario || 'OWNER', inicio: ahora, estado: 'abierto', sf: STK.t || 0,
+      items: cods.map(c => ({ c, e: 'pend', u: '', t: 0, q: null, s: null, sf: STK.t || 0 })) };
+    const sis = mueSisF(m); m.items.forEach(x => { const r = sis(x.c); x.s = r.q; x.sl = r.l; });
+    const d = mueDoc(m);
+    d.l1 = `${sucInfo(SES.suc).nombre} · Muestreo general · ${cods.length} productos · Clave ${k}`;
+    return mueBloque(d, d.rows, d.pzSis, d.pzCont, false);
+  });
   let a = document.getElementById('printArea'); if (a) a.remove();
-  a = document.createElement('div'); a.id = 'printArea'; a.className = 'gen';
-  a.innerHTML = secciones + `<div class="gfoot">Multipart Bodega · muestreo general · impreso el ${esc(fCorta(Date.now()))}</div>`;
+  a = document.createElement('div'); a.id = 'printArea'; a.className = 'mue';
+  a.innerHTML = bloques.join('');
   document.body.appendChild(a);
-  const css = `@page{size:letter;margin:8mm 8mm 9mm 8mm;@bottom-right{content:"Página " counter(page) " de " counter(pages);font:7.5pt Arial,sans-serif;color:#000}}
-  #printArea.gen{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:8.5pt;line-height:1.15}
-  #printArea.gen .gs+.gs{break-before:page;page-break-before:always}
-  #printArea.gen h2{font-size:12pt;margin:0 0 2mm;padding-bottom:1mm;border-bottom:.4mm solid #000;break-after:avoid}
-  #printArea.gen h2 small{font-size:8.5pt;font-weight:400;margin-left:2mm}
-  #printArea.gen table{width:100%;border-collapse:collapse;table-layout:fixed}
-  #printArea.gen td{padding:1.1mm 1.2mm;border-bottom:.2mm solid #888;vertical-align:middle;overflow:hidden}
-  #printArea.gen td.gc{width:31mm;font-size:8pt;font-weight:700;white-space:nowrap}
-  #printArea.gen td.gd{font-size:8pt}
-  #printArea.gen td.gn{width:14mm;border-left:.3mm solid #000}
-  #printArea.gen td.gc+td.gd+td.gn+td.gc{border-left:.6mm solid #000}
-  #printArea.gen .gfoot{font-size:7pt;margin-top:3mm}`;
-  const stl = document.createElement('style'); stl.id = 'pgStyle'; stl.textContent = css; document.head.appendChild(stl);
-  document.body.classList.add('printing');
-  const fin = () => { document.body.classList.remove('printing'); const t = document.getElementById('pgStyle'); if (t) t.remove(); window.removeEventListener('afterprint', fin); };
-  window.addEventListener('afterprint', fin);
-  setTimeout(() => { try { window.print(); } catch (e) { fin(); toast('Este navegador no puede imprimir', 3500); } }, 120);
+  mueLanza(a);
 }
 $('#mueGen').addEventListener('click', generalImprimir);
 const EXCELJS_URL = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
