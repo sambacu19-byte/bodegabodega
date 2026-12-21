@@ -2598,7 +2598,7 @@ function code128Svg(txt, mm, alto) {   // mm: ancho de cada módulo; alto en mm.
   const mods = x + 10, ancho = mods * mm;
   return { mods, ancho, svg: `<svg viewBox="0 0 ${mods} 1" preserveAspectRatio="none" shape-rendering="crispEdges" style="width:${ancho.toFixed(3)}mm;height:${alto.toFixed(2)}mm" role="img" aria-label="Código de barras ${esc(txt)}"><path d="${d}" fill="#000"/></svg>` };
 }
-const MARCAS = ['TOYOTA', 'NISSAN', 'DATSUN', 'HYUNDAI', 'KIA', 'HONDA', 'MAZDA', 'MITSUBISHI', 'ISUZU', 'SUZUKI', 'CHEVROLET', 'CHEVY', 'GMC', 'FORD', 'VOLKSWAGEN', 'VW', 'JEEP', 'DODGE', 'RAM', 'CHRYSLER', 'SUBARU', 'MERCEDES BENZ', 'MERCEDES-BENZ', 'MERCEDES', 'BMW', 'AUDI', 'PEUGEOT', 'RENAULT', 'FIAT', 'LEXUS', 'INFINITI', 'ACURA', 'DAIHATSU', 'JAC', 'CHERY', 'GEELY', 'BYD', 'MG', 'GREAT WALL', 'HINO', 'FREIGHTLINER', 'INTERNATIONAL', 'VOLVO', 'SCANIA', 'LAND ROVER', 'CITROEN', 'SEAT', 'SKODA', 'SSANGYONG', 'DFSK', 'CHANGAN', 'BAIC', 'HAVAL', 'JMC', 'FOTON', 'MAXUS', 'PONTIAC', 'CADILLAC', 'BUICK', 'LINCOLN', 'OPEL', 'ALFA ROMEO', 'PORSCHE', 'JAGUAR', 'HUMMER', 'KENWORTH'];
+const MARCAS = ['TOYOTA', 'NISSAN', 'DATSUN', 'HYUNDAI', 'KIA', 'HONDA', 'MAZDA', 'MITSUBISHI', 'ISUZU', 'SUZUKI', 'CHEVROLET', 'CHEVY', 'GMC', 'FORD', 'VOLKSWAGEN', 'VW', 'JEEP', 'DODGE', 'RAM', 'CHRYSLER', 'SUBARU', 'MERCEDES BENZ', 'MERCEDES-BENZ', 'MERCEDES', 'BMW', 'AUDI', 'PEUGEOT', 'RENAULT', 'FIAT', 'LEXUS', 'INFINITI', 'ACURA', 'DAIHATSU', 'JAC', 'CHERY', 'GEELY', 'BYD', 'MG', 'GREAT WALL', 'HINO', 'FREIGHTLINER', 'INTERNATIONAL', 'VOLVO', 'SCANIA', 'LAND ROVER', 'CITROEN', 'SEAT', 'SKODA', 'SSANGYONG', 'DFSK', 'CHANGAN', 'BAIC', 'HAVAL', 'JMC', 'FOTON', 'MAXUS', 'PONTIAC', 'CADILLAC', 'BUICK', 'LINCOLN', 'OPEL', 'ALFA ROMEO', 'PORSCHE', 'JAGUAR', 'HUMMER', 'KENWORTH', 'SCION', 'MINI', 'SMART', 'SATURN', 'MERCURY', 'SAAB', 'MAHINDRA', 'TATA', 'MACK', 'DONGFENG', 'FAW', 'GAC'];
 // De la descripción saca la pieza, el vehículo (desde la marca) y los años (2020-2023 → 20 – 23). Todo se puede corregir antes de imprimir.
 function etqPartes(it) {
   let d = String((it && (it.d || it.c)) || '').toUpperCase().replace(/\s+/g, ' ').trim(), anos = '';
@@ -4054,7 +4054,9 @@ function generalImprimir() {
   const bonito = ps => ps.map(w => SHOW[nk(w)] || w.toLowerCase()).join(' ').replace(/^./, s => s.toUpperCase());
   // La pieza es lo que va antes de la marca del vehículo («Bracket de bumper frontal», «Alma de bumper trasero»), sin el lado ni el (L).
   const pieza = c => {
-    let ps = palabras(etqPartes({ d: descDe(c) }).pieza.replace(/\(\s*L\s*\)/gi, ' ')).filter(w => !/^(IZQUIERDO|IZQUIERDA|DERECHO|DERECHA|IZQ|DER|IZQ\.|DER\.)$/.test(w));
+    const x = etqPartes({ d: descDe(c) }), LADO = /^(IZQUIERDO|IZQUIERDA|DERECHO|DERECHA|IZQ|DER|IZQ\.|DER\.)$/;
+    let ps = palabras((x.veh ? x.pieza : descDe(c)).replace(/\(\s*L\s*\)/gi, ' ')).filter(w => !LADO.test(w));
+    if (!x.veh) ps = ps.slice(0, CON.test(ps[1] || '') ? 3 : 2);   // marca desconocida: no se sabe dónde termina la pieza, se usan las primeras palabras
     ps = ps.map(w => w === 'DELANTERA' ? 'DELANTERO' : w === 'TRASERA' ? 'TRASERO' : w);   // delantera = delantero, trasera = trasero
     while (ps.length > 1 && CON.test(ps[ps.length - 1])) ps.pop();
     return ps.length ? ps : palabras(descDe(c)).slice(0, 2);
