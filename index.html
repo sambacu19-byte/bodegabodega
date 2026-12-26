@@ -2920,6 +2920,7 @@ async function sync() {
     try { localStorage.setItem(keyP(), JSON.stringify(a)); } catch (e) {}
     const cur = DATA, same = a.length === cur.length && a.every((x, i) => x[0] === cur[i].c && x[1] === cur[i].d && (x[2] || '') === (cur[i].u || '') && (x[3] || '') === (cur[i].un || ''));
     if (!same) { DATA = a.map(([c, d, u, un]) => ({ c, d, u: u || '', un: un || '' })); buildIndex(); buildFilters(); refresh(); }
+    if (MUE.cur && !$('#mueDet').hidden && mueCompleta(MUE.cur)) drawMueDet();
     if (!a.length) $('#notice').innerHTML = `<div class="notice">La hoja de ${esc(nombre)} no tiene productos en la pestaña PRODUCTOS.</div>`;
   } catch (e) {
     if (!live()) return;
@@ -3751,7 +3752,7 @@ async function mueOpen(id) {
       mueSaveLocal();
     } catch (e) { toast('No se pudo abrir (necesita internet): ' + e.message, 4000); return; }
   }
-  mueStkAuto(m);
+  mueCompleta(m); mueStkAuto(m);
   MUE.cur = m; MUE.filt = 'pend'; MUE.show = 60;
   $('#mueListBox').hidden = true; $('#mueDet').hidden = false; drawMueDet(); window.scrollTo(0, 0); lugarGuarda(); ATRAS.sync();
   if (m.dirty) mueSend(m); else muePull(id);
@@ -3814,18 +3815,9 @@ function locCat() {
   IDX.forEach(it => { const b = codLocalBase(it.c); if (!b) return; const B = b.toUpperCase(); if (!LOCMAP.has(B)) LOCMAP.set(B, []); LOCMAP.get(B).push(String(it.c).trim().toUpperCase()); });
   return LOCMAP;
 }
-// En un muestreo, un código de compra local se cuenta en su código normal (si ese está en el catálogo)
-const mueCod = c => { const b = codLocalBase(c); if (!b) return c; const it = CODEMAP_get(b) || CODEMAP_get(b.toUpperCase()); return it ? it.c : c; };
-// Cantidad del sistema de cada producto de un muestreo: la suya más la de compra local.
-// Si en un muestreo de antes la de compra local quedó como otra línea, cada una conserva la suya (no se cuenta dos veces).
-function mueSisF(m) {
-  const hay = new Set((m ? m.items : []).map(x => String(x.c).trim().toUpperCase()));
-  return c => {
-    const a = stkQty(c), C = String(c).trim().toUpperCase(), l = STK.loc.get(C);
-    if (l === undefined || codLocalBase(c) || (STK.locC.get(C) || []).some(k => hay.has(k))) return { q: a, l: null };
-    return { q: Math.round(((a || 0) + l) * 100) / 100, l };
-  };
-}
+// Cada código es un producto aparte, también los L: línea propia y cantidad propia.
+const mueCod = c => c;
+const mueSisF = () => c => ({ q: stkQty(c), l: null });
 // Lo que se muestra de compra local en una línea del muestreo: sus códigos y, si se puede, cuánto es de cada uno
 function mueLocal(m, x) {
   if (x.sl == null) return null;
@@ -3846,7 +3838,7 @@ function mueStkAuto(m) {
     if (mueCuadra(x)) return;
     const sf = x.sf || m.sf || 0;
     if (sf > STK.t) return;
-    if (sf === STK.t) { const r = sis(x.c); if (r.q !== null && (r.q !== x.s || r.l !== (x.sl == null ? null : x.sl))) { x.s = r.q; x.sl = r.l; x.sf = STK.t; ch = true; } return; }
+    if (sf === STK.t) { if (cerrado && x.sl != null) return; const r = sis(x.c); if (r.q !== null && (r.q !== x.s || r.l !== (x.sl == null ? null : x.sl))) { x.s = r.q; x.sl = r.l; x.sf = STK.t; ch = true; } return; }
     if (cerrado || x.e === 'ok') return;
     const r = sis(x.c); if (r.q === null) return;
     x.s = r.q; x.sl = r.l; x.sf = STK.t; ch = true;
@@ -3965,7 +3957,7 @@ $('#mueClose').addEventListener('click', () => {
 // Los productos con código «-L» (compra local) van debajo de los códigos normales del mismo producto (misma descripción sin el lado):
 // primero los normales (izquierdo y derecho) y luego los -L. Son líneas separadas, cada una con su cantidad.
 function mueJuntaL(arr, cod, desc) {
-  const esL = c => /-L$/i.test(String(c).trim());
+  const esL = c => /(-L|\(\s*L\s*\))$/i.test(String(c).trim());
   const llave = d => String(d || '').toUpperCase().replace(/\(\s*L\s*\)/g, ' ').replace(/\b(IZQUIERDO|IZQUIERDA|DERECHO|DERECHA|IZQ|DER)\b\.?/g, ' ').replace(/\s+/g, ' ').trim();
   const ultimo = new Map();   // llave -> último producto normal de ese producto
   arr.forEach(x => { const c = cod(x); if (!esL(c)) { const k = llave(desc(x)); if (k) ultimo.set(k, x); } });
@@ -3975,6 +3967,40 @@ function mueJuntaL(arr, cod, desc) {
   const out = [];
   arr.forEach(x => { if (fuera.has(x)) return; out.push(x); (colgados.get(x) || []).forEach(l => out.push(l)); });
   return out;
+}
+// Mete en un muestreo abierto los productos que le faltan: la pareja normal o L de los que ya lleva
+// y los que entraron después al catálogo (mismo inicio de código, mismas palabras en común y años).
+function mueCompleta(m) {
+  if (!m || m.estado === 'cerrado' || !m.items.length || !localStorage.getItem(keyP())) return 0;
+  const cod = c => String(c).trim().toUpperCase(), ini = c => cod(c).split('-')[0];
+  const palabras = d => String(d || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\(\s*L\s*\)/g, ' ').split(/[^A-Z0-9]+/).filter(Boolean);
+  const llave = d => palabras(d).filter(w => !/^(IZQUIERDO|IZQUIERDA|DERECHO|DERECHA|IZQ|DER|LH|RH)$/.test(w)).join(' ');
+  const hay = new Set(m.items.map(x => cod(x.c)));
+  const mios = IDX.filter(it => hay.has(cod(it.c)));
+  if (!mios.length) return 0;
+  const parejas = new Set(mios.map(it => llave(it.d))), inicios = new Set(mios.map(it => ini(it.c)));
+  // Los años solo limitan si TODO el muestreo es de un mismo año (p. ej. «Kona 24»)
+  const conAnio = mios.filter(it => it.years.length), anios = [];
+  for (let y = 1980; conAnio.length && y <= 2030; y++) if (conAnio.every(it => it.years.some(([a, b]) => a <= y && y <= b))) anios.push(y);
+  let comunes = palabras(mios[0].d);
+  mios.forEach(it => { const w = new Set(palabras(it.d)); comunes = comunes.filter(x => w.has(x)); });
+  const sirve = comunes.some(w => w.length >= 3 && !/\d/.test(w) && !/^(DEL|LOS|LAS|PARA|CON)$/.test(w));
+  const delAnio = it => !it.years.length || !anios.length || it.years.some(([a, b]) => anios.some(y => a <= y && y <= b));
+  const sis = mueSisF(m), nuevos = [];
+  IDX.forEach(it => {
+    if (hay.has(cod(it.c)) || m.items.length + nuevos.length >= 2000) return;
+    let va = parejas.has(llave(it.d));
+    if (!va && sirve && inicios.has(ini(it.c)) && delAnio(it)) { const w = new Set(palabras(it.d)); va = comunes.every(x => w.has(x)); }
+    if (!va) return;
+    hay.add(cod(it.c));
+    const r = sis(it.c);
+    nuevos.push({ c: it.c, e: 'pend', u: '', t: 0, q: null, s: r.q, sl: r.l, sf: STK.t || 0, k: 1 });   // k: 1 = si en la nube ya estaba contado, manda la nube
+  });
+  if (!nuevos.length) return 0;
+  m.items = m.items.concat(nuevos);
+  mueTouch(m);
+  toast(nuevos.length === 1 ? 'Se agregó 1 código que faltaba' : `Se agregaron ${nuevos.length} códigos que faltaban`, 3500);
+  return nuevos.length;
 }
 function mueDoc(m, quien) {
   const rows = mueJuntaL(m.items, x => x.c, x => { const t = CODEMAP_get(x.c); return t ? t.d : ''; }).map((x, i) => {
@@ -4303,10 +4329,9 @@ $('#stkFile').addEventListener('change', async e => {
     const XL = await loadXlsx(), r = stkParse(XL, await f.arrayBuffer());
     if (!r.rows.length) throw new Error('No encontré productos con cantidad debajo de los encabezados.');
     SK.rows = r.rows; SK.nombre = f.name.replace(/\.[^.]+$/, '').slice(0, 80);
-    const set = new Set(r.rows.map(x => x.c.toUpperCase())), catU = new Set(IDX.map(it => String(it.c).trim().toUpperCase())), conLoc = new Set();
-    r.rows.forEach(x => { const b = codLocalBase(x.c); if (b) conLoc.add(b.toUpperCase()); });   // compra local: cuenta con su código normal
-    const coinciden = IDX.reduce((n, it) => { const C = String(it.c).trim().toUpperCase(); return n + (set.has(C) || conLoc.has(C) ? 1 : 0); }, 0);
-    const fueraN = r.rows.filter(x => { const C = x.c.toUpperCase(), b = codLocalBase(x.c); return !catU.has(C) && !(b && catU.has(b.toUpperCase())); }).length;
+    const set = new Set(r.rows.map(x => x.c.toUpperCase())), catU = new Set(IDX.map(it => String(it.c).trim().toUpperCase()));
+    const coinciden = IDX.reduce((n, it) => { const C = String(it.c).trim().toUpperCase(); return n + (set.has(C) ? 1 : 0); }, 0);
+    const fueraN = r.rows.filter(x => !catU.has(x.c.toUpperCase())).length;
     m.innerHTML = `<b>${r.rows.length}</b> productos · columna «${esc(r.colCant)}»` + (r.rep ? ` · ${r.rep} repetidos sumados` : '') + (r.sinCant ? ` · ${r.sinCant} filas sin cantidad` : '');
     const omit = IDX.length - coinciden, fuera = fueraN;
     $('#stkPrev').innerHTML = `<p class="soft"><b>${coinciden}</b> de ${IDX.length} productos con existencia` + (omit > 0 ? ` · ${omit} no vienen en el Excel` : '') + (fuera > 0 ? ` · ${fuera} códigos no están en el catálogo` : '') + '</p>' +
